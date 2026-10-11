@@ -1,0 +1,97 @@
+---
+/**
+ * JSON-LD structured data for posts (writeups + research).
+ *
+ * Emits a schema.org @graph with:
+ *   - TechArticle      → rich-result eligibility, author/date/keywords
+ *   - BreadcrumbList    → breadcrumb trail in SERPs (Home › Writeups › …)
+ *   - Person (author)   → entity/sameAs linking to the author's socials
+ *
+ * JSON-LD is a *data* block, not an executable script, so it is NOT subject
+ * to the `script-src 'self'` CSP (browsers never execute type=ld+json).
+ * It must be `is:inline` so Astro leaves it verbatim in the head.
+ */
+import { SITE } from '~site';
+import { withBase } from '@/lib/url';
+import { isResearch, type AnyPost } from '@/lib/posts';
+
+interface Props {
+  post: AnyPost;
+}
+const { post } = Astro.props as Props;
+const { data } = post;
+
+const site = Astro.site ?? new URL('https://dark-argus.github.io');
+const abs = (path: string) => new URL(withBase(path), site).toString();
+
+const canonical = new URL(Astro.url.pathname, site).toString();
+const imageUrl = abs(`/og/${post.collection}/${post.id}.png`);
+const research = isResearch(post);
+const sectionLabel = research ? 'Research' : 'Writeups';
+const sectionPath = research ? '/research/' : '/writeups/';
+
+const published = data.date.toISOString();
+const modified = (data.updated ?? data.date).toISOString();
+
+// Google truncates headlines ~110 chars; keep the full title but cap the field.
+const headline = data.title.length > 110 ? `${data.title.slice(0, 107)}…` : data.title;
+
+const authorUrl = abs('/about/');
+const sameAs = SITE.socials.map((s) => s.href);
+
+// Keywords: the post's own tags, plus the platform and the search intents
+// people actually type ("<platform> writeup / walkthrough").
+const platform = !research && 'platform' in data ? (data as { platform: string }).platform : undefined;
+const keywordSet = [
+  ...data.tags,
+  ...(platform ? [platform, `${platform} writeup`, `${platform} walkthrough`] : []),
+  'writeup',
+  'walkthrough',
+];
+const keywords = [...new Set(keywordSet)].join(', ');
+
+const author = {
+  '@type': 'Person',
+  '@id': `${site.origin}/#person`,
+  name: SITE.author.name,
+  alternateName: SITE.author.handle,
+  url: authorUrl,
+  sameAs,
+};
+
+const graph: Record<string, unknown>[] = [
+  {
+    '@type': 'TechArticle',
+    '@id': `${canonical}#article`,
+    headline,
+    name: data.title,
+    description: data.summary,
+    image: [imageUrl],
+    datePublished: published,
+    dateModified: modified,
+    inLanguage: SITE.locale,
+    author,
+    publisher: author,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+    articleSection: sectionLabel,
+    keywords,
+    ...(data.cve && data.cve.length
+      ? { about: data.cve.map((id: string) => ({ '@type': 'Thing', name: id, identifier: id })) }
+      : {}),
+  },
+  {
+    '@type': 'BreadcrumbList',
+    '@id': `${canonical}#breadcrumb`,
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: abs('/') },
+      { '@type': 'ListItem', position: 2, name: sectionLabel, item: abs(sectionPath) },
+      { '@type': 'ListItem', position: 3, name: data.title, item: canonical },
+    ],
+  },
+  author,
+];
+
+const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph });
+---
+
+<script type="application/ld+json" is:inline set:html={jsonLd} />
