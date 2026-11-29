@@ -93,7 +93,7 @@ Anonymous login, `ls`, and there they are — a 36 MB Sliver client binary and a
 
 Let's actually read the thing:
 
-![cat of red_127.0.0.1.cfg showing operator 'red', an mTLS token, and lhost set to 127.0.0.1 before it is swapped to 10.13.38.33](./images/puppet/02-sliver-config-cat.png)
+![cat of red_127.0.0.1.cfg showing the Sliver operator config: operator 'red', an mTLS token, and lhost now pointing at 10.13.38.33](./images/puppet/02-sliver-config-cat.png)
 
 Operator `red`, a satisfyingly chunky mTLS token, and — the only field that matters — `"lhost": "127.0.0.1"`. The profile assumes you're connecting to the team server from *on the box itself*, over loopback, because that's where the real operator sat. I am not on the box. Yet. But the multiplayer listener is bound publicly (Nmap told us: `31337` is open to the world), so the fix is exactly as stupid as you're hoping: change `127.0.0.1` to `10.13.38.33` and point the profile at the box's real address.
 
@@ -153,7 +153,7 @@ cd C:\Temp
 
 `bruce.smith` turns out to be a member of a group called **Employes** — yes, spelled like that, and no, I will not be fixing it; the typo is canon now and we honour it.
 
-![BloodHound graph showing bruce.smith's membership in the 'Employes' group, flagged as an interesting group](./images/puppet/07-bloodhound-employes.png)
+![BloodHound graph showing BRUCE.SMITH@PUPPET.VL is a member of EMPLOYEES@PUPPET.VL, boxed and annotated 'interesting group'](./images/puppet/07-bloodhound-employes.png)
 
 Nothing in that group is *immediately* exploitable, which is BloodHound's favourite way of wasting ninety seconds of your life. But one account keeps surfacing with suspiciously juicy outgoing edges, and it tattoos itself onto my brain for later:
 
@@ -169,7 +169,7 @@ I ran `PrivescCheck.ps1` to enumerate the host and, crucially, to generate evide
 powershell -ep bypass -c ". .\PrivescCheck.ps1; Invoke-PrivescCheck -Extended -Audit -Report PrivescCheck_$($env:COMPUTERNAME) -Format TXT,HTML"
 ```
 
-![PrivescCheck HTML report flagging Print Spooler findings consistent with PrintNightmare](./images/puppet/09-privesccheck-spooler.png)
+![PrivescCheck report row rated High: the Point and Print configuration has RestrictDriverInstallationToAdministrators set to 0, so non-admins can install printer drivers](./images/puppet/09-privesccheck-spooler.png)
 
 The **Print Spooler** service is running and vulnerable — classic **PrintNightmare (CVE-2021-34527)**. In 2025. On purpose. I am not going to stand here and argue with free SYSTEM.
 
@@ -218,12 +218,12 @@ cp -r * ~/.sliver-client/extensions/
 SspiUacBypass C:\Temp\shell.exe
 ```
 
-![Sliver running SspiUacBypass from UAC-BOF-Bonanza, bypassing UAC via SSPI Datagram Contexts and spawning an elevated process](./images/puppet/13-sspi-uac-bypass.png)
+![Sliver session list after the SspiUacBypass run: a new mTLS session from FILE01 (172.16.40.50) running as NT AUTHORITY\SYSTEM, marked ALIVE](./images/puppet/13-sspi-uac-bypass.png)
 
 
 A moment later a new session checks in — and this one is wearing the grown-up badge:
 
-![Sliver session list showing the new FILE01 session running as NT AUTHORITY\SYSTEM, marked ALIVE](./images/puppet/14-file01-system.png)
+![Sliver running mimikatz privilege::debug on the elevated FILE01 session, which answers Privilege '20' OK](./images/puppet/14-file01-system.png)
 
 **`NT AUTHORITY\SYSTEM`.** FILE01 is ours, roots and branches. The visitor badge has been upgraded to a master key, and nobody at the front desk noticed.
 
@@ -307,7 +307,7 @@ First reflex on any Linux shell, pure muscle memory at this point:
 sudo -l
 ```
 
-![sudo -l output for svc_puppet_lin_t0 showing (ALL) NOPASSWD: /usr/bin/puppet](./images/puppet/21-sudo-l-puppet.png)
+![sudo -l output for svc_puppet_lin_t1 showing (ALL) NOPASSWD: /usr/bin/puppet](./images/puppet/21-sudo-l-puppet.png)
 
 ```text
 User svc_puppet_lin_t0 may run the following commands on puppet:
@@ -316,7 +316,7 @@ User svc_puppet_lin_t0 may run the following commands on puppet:
 
 Here's the thing about `puppet`: its entire job in life is to make a system match a desired state, which means its entire job is *running things as root*. Handing an attacker `sudo puppet` is handing them `sudo bash` with a YAML accent and extra steps. [GTFOBins](https://gtfobins.github.io/gtfobins/puppet/) documents the one-liner; a reverse shell lands in [penelope](https://github.com/brightio/penelope) as `root@puppet`:
 
-![Root reverse shell caught in penelope after a puppet apply exec resource runs as root on PM01](./images/puppet/22-puppet-apply-root.png)
+![sudo puppet apply -e with an exec resource that runs a bash reverse shell, and penelope catching it as root@puppet](./images/puppet/22-puppet-apply-root.png)
 
 The author's own margin note in the original report reads *"This easy root. LOL,"* and I am leaving it in forever, because editing it would be a betrayal of the moment.
 
@@ -326,11 +326,11 @@ This is where Puppet stops being a cute privesc footnote and becomes the entire 
 
 Now that we're root on the master, we enumerate how it's wired — which environment, which node names, where the manifests live:
 
-![Enumerating the Puppet master: environmentpath, manifest and modulepath via puppet config print --section master](./images/puppet/23-puppet-master-enum.png)
+![Root on PM01: ps aux shows the puppet master process, puppet config print shows the environment, manifest and module paths, and puppet cert list shows signed certs for dc01, file01 and puppet](./images/puppet/23-puppet-master-enum.png)
 
 Then I stage a Windows payload somewhere DC01 can actually reach it — my old FILE01 access drops `shell.exe` onto the `Files` share:
 
-![Staging shell.exe on the Files share so the DC01 agent can reach it](./images/puppet/24-files-share-upload.png)
+![puppet config print for the master section returning the environmentpath, the production manifests directory and the modulepath](./images/puppet/24-files-share-upload.png)
 
 …and define a node manifest for `dc01.puppet.vl` that runs it. On its next scheduled check-in, the DC dutifully pulls the catalog, sees it's "supposed to" be running my payload, and does so — as SYSTEM. A new session blooms from `172.16.40.5`:
 
@@ -346,7 +346,7 @@ Administrator on the DC means replication rights, and replication rights mean **
 mimikatz # lsadump::dcsync /domain:puppet.vl /user:krbtgt
 ```
 
-![Mimikatz DCSync against DC01 dumping the krbtgt account's hash and Kerberos keys](./images/puppet/26-dcsync-krbtgt.png)
+![BloodHound graphs showing ADMINISTRATORS@PUPPET.VL holds DCSync and AllExtendedRights over the PUPPET.VL domain, and SVC_PUPPET_WIN_T0 reaches Administrators through ADMINS_T0](./images/puppet/26-dcsync-krbtgt.png)
 
 That's the `krbtgt` hash — the master key to the entire Kerberos kingdom, the one that makes **Golden Tickets** possible: forged TGTs for any user, any group, valid until someone rotates the key (which, in most real shops, happens slightly less often than Halley's Comet).
 

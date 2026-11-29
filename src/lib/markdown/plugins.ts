@@ -65,10 +65,20 @@ const LANG_LABEL: Record<string, string> = {
   ts: 'typescript',
   py: 'python',
   sh: 'shell',
+  ps1: 'powershell',
   plaintext: 'text',
   txt: 'text',
 };
 
+/**
+ * <figure class="code-frame code-frame--code|terminal" data-copy-scope>
+ *   <pre>…</pre>
+ *   <figcaption class="code-bar">          ← pulled above <pre> with CSS order
+ *     <span class="code-label"><span class="code-lang">bash</span><span class="code-title">file</span></span>
+ *     <span class="code-actions"> [Wrap] [Copy] </span>   ← hidden until JS
+ *   </figcaption>
+ * </figure>
+ */
 const codeFrames = defineHastPlugin({
   name: 'argus-code-frames',
   element: {
@@ -80,9 +90,7 @@ const codeFrames = defineHastPlugin({
       const lang = String(p.dataLang ?? 'text');
       const title = p.dataTitle ? String(p.dataTitle) : '';
       const terminal = kind === 'terminal';
-      const label = terminal
-        ? ['Terminal', title].filter(Boolean).join(' · ')
-        : [LANG_LABEL[lang] ?? lang, title].filter(Boolean).join(' · ');
+      const langLabel = terminal ? 'Terminal' : (LANG_LABEL[lang] ?? lang);
 
       ctx.wrapNode(
         node,
@@ -94,10 +102,19 @@ const codeFrames = defineHastPlugin({
           },
           [
             el('figcaption', { className: ['code-bar'] }, [
-              el('span', { className: ['code-label'] }, [txt(label)]),
-              // hidden until scripts/copy.ts can make it work
-              el('button', { type: 'button', className: ['code-copy'], dataCopyTarget: 'pre code', hidden: true }, [
-                txt('Copy'),
+              ...(terminal ? [el('span', { className: ['code-dots'], ariaHidden: 'true' })] : []),
+              el('span', { className: ['code-label'] }, [
+                el('span', { className: ['code-lang'] }, [txt(langLabel)]),
+                ...(title ? [el('span', { className: ['code-title'] }, [txt(title)])] : []),
+              ]),
+              // Both hidden until scripts/copy.ts can make them work.
+              el('span', { className: ['code-actions'] }, [
+                el('button', { type: 'button', className: ['code-btn', 'code-wrap'], ariaPressed: 'false', hidden: true }, [
+                  txt('Wrap'),
+                ]),
+                el('button', { type: 'button', className: ['code-btn', 'code-copy'], dataCopyTarget: 'pre code', hidden: true }, [
+                  txt('Copy'),
+                ]),
               ]),
             ]),
           ],
@@ -114,13 +131,13 @@ const headingAnchors: HastPluginEntry = () => {
   return defineHastPlugin({
     name: 'argus-heading-anchors',
     element: {
-      filter: ['h2', 'h3', 'h4'],
+      filter: ['h2', 'h3', 'h4', 'h5'],
       visit(node, ctx) {
         const text = ctx.textContent(node).trim();
         const id = typeof node.properties?.id === 'string' ? node.properties.id : slugger.slug(text);
         ctx.setProperty(node, 'id', id);
-        // Empty link: its text doesn't leak into the TOC; "#" is drawn in CSS.
-        ctx.appendChild(node, el('a', { className: ['heading-anchor'], href: `#${id}`, ariaLabel: `Link to section: ${text}` }));
+        // Empty link: its text doesn't leak into the TOC; the § glyph is drawn in CSS.
+        ctx.appendChild(node, el('a', { className: ['heading-anchor'], href: `#${id}`, ariaLabel: `Link to this section: ${text}` }));
       },
     },
   });
@@ -141,13 +158,24 @@ const externalLinks = defineHastPlugin({
 });
 
 /* ---- tables ------------------------------------------------------------- */
+const cellText = (n: ElementContent): string =>
+  n.type === 'text' ? n.value : n.type === 'element' ? n.children.map(cellText).join('') : '';
+
 const tables = defineHastPlugin({
   name: 'argus-tables',
   element: {
     filter: ['table'],
     visit(node, ctx) {
+      // Name the region after the column headers: "Table: Host, IP, …".
+      const thead = node.children.find((c): c is Element => c.type === 'element' && c.tagName === 'thead');
+      const row = thead?.children.find((c): c is Element => c.type === 'element' && c.tagName === 'tr');
+      const cols = (row?.children ?? [])
+        .filter((c): c is Element => c.type === 'element' && c.tagName === 'th')
+        .map((th) => cellText(th).trim())
+        .filter(Boolean);
+      const label = cols.length ? `Table: ${cols.join(', ')}` : 'Table';
       // Focusable so keyboard users can scroll wide tables.
-      ctx.wrapNode(node, el('div', { className: ['table-wrap'], tabIndex: 0, role: 'region', ariaLabel: 'Table' }));
+      ctx.wrapNode(node, el('div', { className: ['table-wrap'], tabIndex: 0, role: 'region', ariaLabel: label }));
     },
   },
 });

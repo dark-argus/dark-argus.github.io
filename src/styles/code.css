@@ -1,143 +1,262 @@
 /* ==========================================================================
-   Code + terminal frames (markup from lib/markdown/plugins.ts).
-   Chunky borders and hard shadows outside; calm, legible code inside.
-   Code blocks stay dark in both themes (Shiki "argus" theme).
+   Code + terminal frames (markup: lib/markdown/plugins.ts + shiki-frames.ts).
+   Code is always dark (--code-bg) in both site themes; syntax colours come
+   from the "argus" Shiki theme (lib/markdown/argus-theme.ts).
+     .code-frame--code      label bar: language · filename, Wrap + Copy
+     .code-frame--terminal  window dots + "Terminal", phosphor prompts,
+                            commands bright, output muted
+   Wide blocks scroll inside the frame (visible scrollbar), never the page.
    ========================================================================== */
 
 .code-frame {
-  --frame: var(--line);
-  --bar-line: var(--c-bone);
+  --cf-bar: #111317;
+  --cf-line: rgb(236 233 226 / 0.1);
+  --cf-text: #e6e3dc;
+  --cf-muted: #a7a49d;
+  color-scheme: dark;
   display: flex;
   flex-direction: column;
-  margin-block: 2rem;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--cf-line);
+  border-radius: var(--radius);
   background: var(--code-bg);
-  border: var(--bw) solid var(--frame);
-  box-shadow: var(--shadow-offset) var(--shadow-offset) 0 var(--c-violet);
+  color: var(--cf-text);
   font-size: 1rem; /* reset .prose sizing for the bar */
+  line-height: 1.5;
+  overflow: hidden;
 }
 [data-theme='dossier'] .code-frame {
-  --bar-line: #34343d;
+  border-color: transparent;
 }
-.prose > .code-frame + :not(h2, h3, h4) {
-  margin-top: 1.75rem;
+.prose > .code-frame,
+.prose > .figure,
+.prose > .table-wrap,
+.prose > details {
+  margin-top: 1.75em;
+}
+.prose > :is(.code-frame, .figure, .table-wrap, details) + :not(h2, h3, h4) {
+  margin-top: 1.5em;
 }
 
-/* The bar is after <pre> in the DOM (wrapNode) — pulled to the top visually. */
+/* The bar comes after <pre> in the DOM (wrapNode) and is pulled up here. */
 .code-bar {
   order: -1;
-  margin: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 2.5rem;
-  padding: 0.35rem 0.5rem 0.35rem 1rem;
-  background: #16161d;
-  border-bottom: var(--bw) solid var(--bar-line);
+  gap: var(--space-3);
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0 0.25rem 0 1rem;
+  border-bottom: 1px solid var(--cf-line);
+  background: var(--cf-bar);
   font-family: var(--ff-mono);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--c-bone-muted);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.08em;
+  color: var(--cf-muted);
 }
 .code-label {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.code-copy {
+.code-lang {
   flex: none;
-  padding: 0.2rem 0.7rem;
-  border: var(--bw-thin) solid var(--c-bone);
-  background: transparent;
-  color: var(--c-bone);
-  font: inherit;
-  letter-spacing: 0.12em;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid rgb(236 233 226 / 0.18);
+  border-radius: var(--radius-sm);
   text-transform: uppercase;
+  letter-spacing: 0.1em;
 }
-.code-copy:hover {
-  background: var(--c-bone);
-  color: var(--c-ink);
+.code-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--cf-text);
+  letter-spacing: 0.02em;
 }
-.code-copy[data-state='copied'] {
-  background: var(--c-lime);
-  border-color: var(--c-lime);
-  color: var(--c-ink);
+.code-actions {
+  display: flex;
+  flex: none;
 }
-.code-copy:focus-visible {
-  outline: var(--focus-width) solid var(--c-cyan);
-  outline-offset: 2px;
+.code-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--cf-muted);
+  font: inherit;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: color var(--dur-fast) var(--ease-out);
 }
-.code-copy[hidden] {
+.code-btn[hidden] {
   display: none;
 }
-
-.code-frame pre {
-  margin: 0;
-  padding: 1rem 1.25rem;
-  overflow-x: auto;
-  background: transparent !important; /* Shiki sets an inline background */
-  color: var(--c-bone); /* default for non-Shiki <pre> (e.g. the PGP block) */
-  font-family: var(--ff-mono);
-  font-size: 0.875rem;
-  line-height: 1.7;
-  tab-size: 4;
-  font-variant-ligatures: none;
-  font-feature-settings: 'liga' 0, 'calt' 0;
-  scrollbar-color: #3a3a44 transparent;
+@media (hover: hover) {
+  .code-btn:hover {
+    color: #fff;
+  }
 }
-.code-frame pre:focus-visible {
-  outline: var(--focus-width) solid var(--c-cyan);
+.code-btn:focus-visible {
+  outline: 2px solid #ff5a1f;
   outline-offset: -4px;
 }
-.code-frame code {
-  font-family: inherit;
-  counter-reset: none;
+.code-wrap[aria-pressed='true'] {
+  color: #6fd3ff;
+}
+.code-copy[data-state='copied'] {
+  color: #9df26b;
 }
 
-/* ---- terminal variant: orange bar, darker bg, prompts + output ---- */
+/* ---- the code itself ---- */
+.code-frame pre {
+  margin: 0;
+  padding: 1rem 1.25rem 1.1rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  background: transparent;
+  color: var(--cf-text);
+  font-family: var(--ff-mono);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  tab-size: 4;
+  white-space: pre;
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4d55 transparent;
+}
+@media (min-width: 48rem) {
+  .code-frame pre {
+    font-size: 0.875rem;
+  }
+}
+.code-frame pre:focus-visible {
+  outline: 2px solid #ff5a1f;
+  outline-offset: -3px;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.code-frame code {
+  display: block;
+  min-width: max-content;
+  font-family: inherit;
+  font-size: inherit;
+}
+.code-frame .line {
+  display: inline-block;
+  min-width: 100%;
+}
+/* wrap toggle (copy.ts) */
+.code-frame[data-wrap] pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code-frame[data-wrap] code {
+  min-width: 0;
+}
+.code-frame[data-wrap] .line {
+  display: inline;
+}
+
+/* {2,4-5} highlighted lines */
+.code-frame .line.hl {
+  margin-inline: -1.25rem;
+  padding-inline: calc(1.25rem - 2px) 1.25rem;
+  min-width: calc(100% + 2.5rem);
+  border-left: 2px solid #ff5a1f;
+  background: rgb(255 90 31 / 0.1);
+}
+
+/* diff: tint whole lines */
+.code-frame pre[data-lang='diff'] .line:has(> span:first-child[style*='#9df26b' i]) {
+  background: rgb(157 242 107 / 0.08);
+}
+.code-frame pre[data-lang='diff'] .line:has(> span:first-child[style*='#ff6b81' i]) {
+  background: rgb(255 107 129 / 0.08);
+}
+
+/* ---- terminal variant ---- */
 .code-frame--terminal {
-  background: var(--term-bg);
-  box-shadow: var(--shadow-offset) var(--shadow-offset) 0 var(--c-orange);
+  --cf-bar: #0d0f12;
 }
-.code-frame--terminal .code-bar {
-  background: var(--c-orange);
-  color: var(--c-ink);
-  border-bottom-color: var(--frame);
+.code-dots {
+  flex: none;
+  width: 36px;
+  height: 8px;
 }
-[data-theme='ops'] .code-frame--terminal .code-bar,
-:root:not([data-theme]) .code-frame--terminal .code-bar {
-  border-bottom-color: var(--c-bone);
+.code-dots::before {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(236 233 226 / 0.28);
+  box-shadow:
+    14px 0 0 rgb(236 233 226 / 0.28),
+    28px 0 0 rgb(236 233 226 / 0.28);
 }
-.code-frame--terminal .code-copy {
-  border-color: var(--c-ink);
-  color: var(--c-ink);
-}
-.code-frame--terminal .code-copy:hover {
-  background: var(--c-ink);
-  color: var(--c-orange);
+.code-frame--terminal .code-lang {
+  border-color: rgb(157 242 107 / 0.35);
+  color: #9df26b;
 }
 .code-frame--terminal .prompt {
-  color: var(--c-lime) !important;
+  color: #9df26b !important;
   user-select: none;
   -webkit-user-select: none;
 }
 .code-frame--terminal .line.cmd,
-.code-frame--terminal .line.cmd span {
-  color: var(--c-bone) !important; /* commands in plain bone, like a real terminal */
+.code-frame--terminal .line.cmd span:not(.prompt) {
+  color: #f4f1ea !important;
+  font-style: normal !important;
 }
-.code-frame--terminal .line.cmd .prompt {
-  color: var(--c-lime) !important;
+.code-frame--terminal .line.cmd {
+  font-weight: 500;
 }
 .code-frame--terminal .line.out,
 .code-frame--terminal .line.out span {
-  color: var(--c-bone-muted) !important;
+  color: #a7a49d !important;
   font-style: normal !important;
 }
 
-/* diff: tint whole lines */
-.code-frame pre[data-lang='diff'] .line:has(> span:first-child) {
-  display: inline-block;
-  min-width: 100%;
+@media (prefers-reduced-motion: reduce) {
+  .code-btn {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .code-frame {
+    border: 1px solid CanvasText;
+  }
+}
+@media print {
+  .code-frame {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    break-inside: auto;
+    border: 1px solid #444;
+  }
+  .code-frame pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    font-size: 8.5pt;
+  }
+  .code-frame code {
+    min-width: 0;
+  }
+  .code-frame .line {
+    display: inline;
+  }
+  .code-actions {
+    display: none !important;
+  }
 }
