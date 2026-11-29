@@ -276,6 +276,11 @@ const isActive = (href: string) => path.startsWith(href);
     border-radius: 1px;
     background: currentColor;
   }
+  @media (forced-colors: active) {
+    .burger i {
+      forced-color-adjust: none; /* else the bars are painted Canvas (invisible) */
+    }
+  }
   @media (prefers-reduced-motion: no-preference) {
     .burger i {
       transition:

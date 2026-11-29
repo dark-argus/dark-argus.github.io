@@ -606,6 +606,12 @@ const titleSize = titleMain.length > 34 ? 'long' : titleMain.length > 18 ? 'mid'
     text-decoration: none;
     color: var(--text);
   }
+  @media (forced-colors: active) {
+    .pill-arrow {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+  }
   .pill-btn + .pill-btn {
     border-left: 1px solid var(--line);
     border-radius: 0 var(--radius-pill) var(--radius-pill) 0;

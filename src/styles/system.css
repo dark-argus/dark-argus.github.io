@@ -504,6 +504,23 @@
 .i-arrow--back::after {
   content: none;
 }
+/* forced colours repaint backgrounds as Canvas, which erased these mask icons:
+   opt the icon out so it paints with the (already forced) text colour */
+@media (forced-colors: active) {
+  .arrow-link::after,
+  .i-arrow::after,
+  .arrow-link--back::before,
+  .i-arrow--back::before,
+  .caret,
+  .sum-icon::before,
+  .sum-icon::after,
+  .f-icon::before,
+  .f-icon::after,
+  .case-body .prose h2 .heading-anchor::after {
+    forced-color-adjust: none;
+    background: currentColor;
+  }
+}
 .arrow-link--back::before,
 .i-arrow--back::before {
   rotate: 180deg;
