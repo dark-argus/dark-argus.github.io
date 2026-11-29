@@ -1,130 +1,171 @@
 ---
-/** 404 — the eye that lost sight of the page. */
+/**
+ * 404 — "Target not found." A real search form (GET /search/?q=, so it works
+ * without JS), the latest writeups, and a way home. The eye scans for the
+ * page only when motion is allowed; it's decorative (aria-hidden).
+ */
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import EyeSticker from '@/components/eye/EyeSticker.astro';
+import CaseList from '@/components/listing/CaseList.astro';
+import { getWriteups } from '@/lib/posts';
 import { withBase } from '@/lib/url';
+
+const latest = (await getWriteups()).slice(0, 3);
 ---
 
-<BaseLayout title="404 — out of sight" description="This page is out of sight." noindex>
-  <section class="lost">
-    <div class="container grid">
-      <div class="copy">
-        <p class="eyebrow">// ERR_NO_SIGHT</p>
-        <h1 class="display code-404" aria-label="Error 404">404</h1>
-        <p class="display headline">The eye lost sight of this page.</p>
-        <p class="script aside">it was right here…</p>
+<BaseLayout title="404: target not found" description="This page isn't here. Search the case files or start from the latest writeups." noindex>
+  <section class="lost bg-grid" aria-labelledby="lost-title">
+    <div class="container lost-grid">
+      <div class="lost-copy">
+        <p class="section-code section-code--rule"><span>§404</span> Not found</p>
+        <h1 class="display lost-title" id="lost-title">Target not found.</h1>
         <p class="lede">
-          The link might be old, mistyped, or the post moved. A hundred eyes looked everywhere and came back empty.
+          Nothing answers at this address. The link may be old or mistyped, or the post moved. Search for it, or pick up
+          a recent case below.
         </p>
-        <div class="ctas">
-          <a class="btn btn--primary" href={withBase('/')}>Back to base</a>
-          <a class="btn btn--ghost acc-violet" href={withBase('/search/')} data-search-open>Search instead</a>
+
+        <form class="lost-search" role="search" action={withBase('/search/')} method="get">
+          <label class="visually-hidden" for="lost-q">Search writeups and research</label>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m15.5 15.5 5 5"></path></svg>
+          <input class="input" id="lost-q" name="q" type="search" placeholder="Search case files…" autocomplete="off" enterkeyhint="search" />
+          <button class="btn btn--primary" type="submit">Search</button>
+        </form>
+
+        <div class="cluster lost-links">
+          <a class="arrow-link arrow-link--back" href={withBase('/')}>Home</a>
+          <a class="arrow-link" href={withBase('/writeups/')}>Writeups</a>
+          <a class="arrow-link" href={withBase('/tags/')}>Tags</a>
         </div>
       </div>
 
-      <div class="visual" aria-hidden="true">
-        <!-- the iris wanders (CSS only; still under reduced motion) -->
-        <EyeSticker class="sticker tilt-4 searching" size="min(15rem, 60vw)" fill="var(--c-orange)" track={false} />
-        <pre class="card term acc-cyan"><code><span class="p">$ find / -name "this-page"</span>
-find: no such page
-<span class="p">$ echo $?</span>
-404</code></pre>
+      <div class="lost-visual" aria-hidden="true">
+        <EyeSticker class="scanning" size="min(16rem, 56vw)" track={false} />
+        <pre class="terminal lost-term"><span class="p">$</span> curl -sI {'<this url>'}
+<span class="out">HTTP/2 404</span>
+<span class="out">x-argus: scanned, nothing here</span>
+<span class="p">$</span> <span class="caret"></span></pre>
       </div>
     </div>
   </section>
+
+  {
+    latest.length > 0 && (
+      <section class="section section--tight" aria-labelledby="latest-title">
+        <div class="container">
+          <header class="section-head">
+            <p class="section-code">
+              <span>§02</span> Writeups
+            </p>
+            <h2 class="section-title latest-title" id="latest-title">
+              Latest case files
+            </h2>
+            <a class="arrow-link" href={withBase('/writeups/')}>
+              All writeups
+            </a>
+          </header>
+          <CaseList posts={latest} label="Latest writeups" />
+        </div>
+      </section>
+    )
+  }
 </BaseLayout>
 
 <style>
   .lost {
-    padding-block: clamp(3rem, 1rem + 6vw, 6rem);
-    background:
-      repeating-linear-gradient(90deg, transparent 0 79px, color-mix(in srgb, var(--line) 7%, transparent) 79px 80px),
-      var(--bg);
+    padding-block: clamp(2.5rem, 1rem + 6vw, 6.5rem);
   }
-  .grid {
+  .lost-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    gap: 3rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(2.5rem, 1rem + 4vw, 4rem);
     align-items: center;
   }
-  .copy {
+  @media (min-width: 60rem) {
+    .lost-grid {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+  }
+  .lost-copy {
     display: grid;
-    gap: 1rem;
-    justify-items: start;
+    gap: var(--space-5);
+    min-width: 0;
   }
-  .code-404 {
-    font-size: clamp(7rem, 4rem + 14vw, 15rem);
-    line-height: 0.8;
-    color: var(--c-lime);
+  .lost-title {
+    font-size: clamp(2.75rem, 1rem + 7vw, 7.5rem);
+    max-width: 11ch;
   }
-  :global([data-theme='paper']) .code-404 {
-    color: var(--ink);
-    text-shadow: 0.04em 0.04em 0 var(--c-lime);
-  }
-  .headline {
-    font-size: clamp(2rem, 1.2rem + 3vw, 3.5rem);
-    max-width: 14ch;
-  }
-  .aside {
-    font-size: clamp(2rem, 1.4rem + 1.6vw, 2.75rem);
-  }
-  .ctas {
+  .lost-search {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
-    gap: 1.1rem;
-    margin-top: 0.5rem;
+    gap: var(--space-2);
+    max-width: 34rem;
   }
-  .visual {
+  .lost-search svg {
+    position: absolute;
+    left: 0.9rem;
+    top: 1.5rem;
+    width: 1.15rem;
+    height: 1.15rem;
+    translate: 0 -50%;
+    fill: none;
+    stroke: var(--text-muted);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+  .lost-search .input {
+    flex: 1 1 12rem;
+    min-width: 0;
+    min-height: 3rem;
+    padding-left: 2.6rem;
+  }
+  .lost-search .btn {
+    min-height: 3rem;
+  }
+  .lost-links {
+    --cluster-gap: var(--space-5);
+  }
+
+  .lost-visual {
     display: grid;
     justify-items: center;
-    gap: 2rem;
+    gap: var(--space-5);
   }
-  .term {
-    margin: 0;
-    padding: 1rem 1.2rem;
-    background: var(--term-bg);
-    color: var(--c-bone);
-    font-family: var(--ff-mono);
-    font-size: 0.9375rem;
-    line-height: 1.7;
-    rotate: 2deg;
+  .lost-term {
+    width: min(100%, 26rem);
   }
-  .term .p {
-    color: var(--c-lime);
+  .lost-term {
+    padding: 1rem 1.25rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
-  /* iris darting around, looking for the page */
-  .visual :global(.searching [data-eye-iris]) {
-    animation: search-look 5s ease-in-out infinite;
+  .latest-title {
+    font-size: var(--fs-xl);
   }
-  @keyframes search-look {
+
+  /* the iris scans left and right, looking for the page */
+  @media (prefers-reduced-motion: no-preference) {
+    .lost-visual :global(.scanning [data-eye-iris]) {
+      animation: scan 6s var(--ease-in-out) infinite;
+    }
+  }
+  @keyframes scan {
     0%,
     100% {
       transform: translate(0, 0);
     }
-    15% {
-      transform: translate(-5px, -1px);
-    }
-    30% {
-      transform: translate(5px, 1.5px);
+    20% {
+      transform: translate(-4px, 0.5px);
     }
     45% {
-      transform: translate(4px, -2px);
+      transform: translate(4px, -0.5px);
     }
-    60% {
-      transform: translate(-4px, 2px);
+    65% {
+      transform: translate(2px, 1px);
     }
-    80% {
-      transform: translate(0, -2px);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .visual :global(.searching [data-eye-iris]) {
-      animation: none;
-    }
-  }
-  @media (max-width: 56rem) {
-    .grid {
-      grid-template-columns: 1fr;
+    85% {
+      transform: translate(-1.5px, -0.5px);
     }
   }
 </style>

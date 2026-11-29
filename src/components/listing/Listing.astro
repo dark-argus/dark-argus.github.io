@@ -1,87 +1,324 @@
 ---
 /**
- * Filterable card grid. Wraps FilterBar + grid + a CSS-counter result line.
- * The .results element comes AFTER the grid in the DOM (so the counter has
- * seen every visible card) and is moved above it visually with `order`.
+ * Filterable, sortable case-file list.
+ *
+ *   ≥ 64rem with filters:   [ filters (sticky) ] [ result bar / cases ]
+ *   otherwise:              filters (swipeable rows) → result bar → cases
+ *
+ * Every post is in the HTML, newest first, so the page is complete without
+ * JS. FilterBar adds CSS-only filtering; ./filters.ts adds URL sync, the live
+ * count, per-option counts, the empty state and sorting.
  */
 import FilterBar, { type Facet } from './FilterBar.astro';
 import PostCard from './PostCard.astro';
-import type { AnyPost } from '@/lib/posts';
+import { CATEGORIES, DIFFICULTIES, DIFFICULTY_LEVEL } from '@/lib/taxonomy';
+import { getResearch, getWriteups, isoDate, isResearch, tagCounts, type AnyPost } from '@/lib/posts';
+
+export type FacetName = 'platform' | 'category' | 'difficulty' | 'tag';
 
 interface Props {
   posts: AnyPost[];
-  facets?: Facet[];
-  noun?: string;
-  /** Shown when there are genuinely no posts in the collection yet. */
-  emptyMessage?: string;
+  /** which filters to offer (a facet with < 2 options is dropped) */
+  facets?: FacetName[];
+  /** [singular, plural] */
+  noun?: [string, string];
+  /** accessible name of the list + filter form */
+  label: string;
+  /** unique per page */
+  id?: string;
+  /** offer sorting (needs JS; hidden without it) */
+  sortable?: boolean;
+  headingLevel?: 'h2' | 'h3';
 }
-const { posts, facets = [], noun = 'posts', emptyMessage } = Astro.props;
+const {
+  posts,
+  facets: wanted = [],
+  noun = ['case file', 'case files'],
+  label,
+  id = 'listing',
+  sortable = posts.length > 2,
+  headingLevel,
+} = Astro.props;
+
+const platformKey = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+// Case numbers are chronological per collection (oldest = 001), so a case
+// keeps its number on every page and in every sort order.
+const [allResearch, allWriteups] = await Promise.all([getResearch(), getWriteups()]);
+const fileNos = new Map<string, number>();
+for (const list of [allResearch, allWriteups]) {
+  [...list].reverse().forEach((p, i) => fileNos.set(`${p.collection}/${p.id}`, i + 1));
+}
+
+const writeups = posts.filter((p) => !isResearch(p));
+const tally = (values: string[]) => {
+  const m = new Map<string, number>();
+  for (const v of values) m.set(v, (m.get(v) ?? 0) + 1);
+  return m;
+};
+
+const builders: Record<FacetName, () => Facet> = {
+  platform: () => {
+    const labels = new Map<string, string>();
+    for (const p of writeups) labels.set(platformKey(p.data.platform), p.data.platform);
+    const counts = tally(writeups.map((p) => platformKey(p.data.platform)));
+    return {
+      name: 'platform',
+      label: 'Platform',
+      options: [...counts]
+        .sort((a, b) => b[1] - a[1] || labels.get(a[0])!.localeCompare(labels.get(b[0])!))
+        .map(([value, count]) => ({ value, label: labels.get(value)!, count })),
+    };
+  },
+  category: () => {
+    const c = tally(writeups.map((p) => p.data.category));
+    return {
+      name: 'category',
+      label: 'Category',
+      options: CATEGORIES.filter((k) => c.has(k)).map((k) => ({ value: k, label: k, count: c.get(k)! })),
+    };
+  },
+  difficulty: () => {
+    const c = tally(writeups.map((p) => p.data.difficulty));
+    return {
+      name: 'difficulty',
+      label: 'Difficulty',
+      options: DIFFICULTIES.filter((k) => c.has(k)).map((k) => ({ value: k, label: k, count: c.get(k)! })),
+    };
+  },
+  tag: () => ({
+    name: 'tag',
+    label: 'Tag',
+    fold: 10,
+    options: tagCounts(posts).map(({ tag, count }) => ({ value: tag, label: `#${tag}`, count })),
+  }),
+};
+const facets = wanted.map((f) => builders[f]());
+const hasFilters = facets.some((f) => f.options.length > 1);
+
+const caseData = (p: AnyPost) => ({
+  'data-tag': p.data.tags.join(' '),
+  'data-date': isoDate(p.data.date),
+  ...(isResearch(p)
+    ? {}
+    : {
+        'data-platform': platformKey(p.data.platform),
+        'data-category': p.data.category,
+        'data-difficulty': p.data.difficulty,
+        'data-level': DIFFICULTY_LEVEL[p.data.difficulty],
+      }),
+});
+const [one, many] = noun;
 ---
 
-{
-  posts.length === 0 ? (
-    <div class="empty">
-      <p class="eyebrow">// nothing here yet</p>
-      <p class="empty-line">{emptyMessage ?? `No ${noun} published yet. The watcher is still gathering intel — check back soon.`}</p>
+<div class:list={['listing', { 'has-filters': hasFilters }]} data-listing data-noun={one} data-nouns={many} data-total={posts.length}>
+  {hasFilters && <aside class="listing-filters" aria-label={`${label}: filters`}><FilterBar facets={facets} id={`${id}-filters`} label="Filter" /></aside>}
+
+  <div class="listing-main">
+    <div class="results-bar">
+      <p class="results" role="status" data-count>
+        <b>{posts.length}</b>
+        {posts.length === 1 ? one : many}
+      </p>
+      {
+        sortable && (
+          <fieldset class="sort" data-sort hidden>
+            <legend class="sort-legend">Sort</legend>
+            <div class="sort-opts">
+              {[
+                ['newest', 'Newest'],
+                ['oldest', 'Oldest'],
+                ['hardest', 'Hardest'],
+              ].map(([v, l], i) => (
+                <label class="sort-opt">
+                  <input class="visually-hidden" type="radio" name={`${id}-sort`} value={v} checked={i === 0} />
+                  {l}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )
+      }
     </div>
-  ) : (
-    <div class="listing">
-      <FilterBar facets={facets} />
-      <div class="grid">
-        {posts.map((post, i) => <PostCard post={post} index={i} />)}
-      </div>
-      <p class="results" aria-hidden="true"><span class="n"></span> {noun} shown</p>
-      <p class="empty-hint muted mono">Nothing else here? Use <strong>Reset filters</strong> to see everything.</p>
+
+    <ol class="cases" role="list" aria-label={label} data-cases>
+      {
+        posts.map((p) => (
+          <li class="case" {...caseData(p)}>
+            <PostCard post={p} fileNo={fileNos.get(`${p.collection}/${p.id}`)} headingLevel={headingLevel} />
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="no-match" data-empty hidden>
+      <p class="no-match-title">No case file matches all of that.</p>
+      <p class="no-match-text">Loosen a filter, or start over.</p>
+      {hasFilters && <button type="reset" form={`${id}-filters`} class="btn btn--ghost btn--sm">Clear filters</button>}
     </div>
-  )
-}
+  </div>
+</div>
+
+<script>
+  import './filters';
+</script>
 
 <style>
   .listing {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+  }
+  @media (min-width: 64rem) {
+    .listing.has-filters {
+      grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr);
+      gap: clamp(2rem, 1rem + 2.5vw, 4rem);
+    }
+    .listing-filters {
+      position: sticky;
+      top: calc(var(--nav-h) + var(--space-5));
+      max-height: calc(100vh - var(--nav-h) - var(--space-7));
+      max-height: calc(100dvh - var(--nav-h) - var(--space-7));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      padding-right: var(--space-2);
+      padding-bottom: var(--space-4);
+    }
+  }
+  .listing-filters {
+    min-width: 0;
+  }
+  .listing-main {
+    display: grid;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .results-bar {
     display: flex;
-    flex-direction: column;
-    gap: 1.75rem;
-    counter-reset: shown;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-5);
+    min-height: 2.75rem;
+    border-bottom: var(--hairline);
   }
   .results {
-    order: -1;
-    margin-top: 0.25rem;
     font-family: var(--ff-mono);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
+    font-size: var(--fs-xs);
+    letter-spacing: var(--tracking-mono);
     text-transform: uppercase;
-    color: var(--ink-muted);
+    color: var(--text-muted);
   }
-  .results .n::before {
-    content: counter(shown);
-    color: var(--ink);
+  .results :global(b) {
+    color: var(--text);
+    font-weight: var(--fw-semibold);
+    font-variant-numeric: tabular-nums;
   }
-  /* FilterBar renders first; keep it above the result line */
-  .listing > :global(.filters) {
-    order: -2;
+
+  .sort {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
-  .grid {
+  .sort[hidden] {
+    display: none;
+  }
+  .sort-legend {
+    float: left;
+    padding: 0;
+    font-family: var(--ff-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .sort-opts {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border: var(--hairline);
+    border-radius: var(--radius-pill);
+  }
+  .sort-opt {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 0.85rem;
+    border-radius: var(--radius-pill);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: var(--tracking-mono);
+    color: var(--text-soft);
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  .sort-opt:has(input:checked) {
+    background: var(--text);
+    color: var(--bg);
+  }
+  .sort-opt:has(input:focus-visible) {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .sort-opt:not(:has(input:checked)):hover {
+      color: var(--text);
+      background: var(--surface);
+    }
+  }
+  @media (pointer: coarse) {
+    .sort-opt {
+      min-height: 2.75rem;
+    }
+  }
+  @media (forced-colors: active) {
+    .sort-opt:has(input:checked) {
+      outline: 2px solid CanvasText;
+    }
+  }
+
+  .cases {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
-    gap: 2.25rem 2rem;
-    align-items: stretch;
+    gap: var(--space-3);
+    margin: 0;
   }
-  .grid > :global(.post-card) {
-    counter-increment: shown; /* display:none cards don't count */
+  .case {
+    container: case / inline-size;
   }
-  .empty-hint {
-    font-size: 0.8125rem;
-  }
-  .empty {
+
+  .no-match {
     display: grid;
-    gap: 1rem;
-    padding: 2.5rem 0;
+    justify-items: start;
+    gap: var(--space-3);
+    padding: var(--space-7) var(--space-6);
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-lg);
   }
-  .empty-line {
-    max-width: 40ch;
-    font-size: var(--fs-md);
-    line-height: 1.55;
-    color: var(--ink-soft);
+  .no-match[hidden] {
+    display: none;
+  }
+  .no-match-title {
+    font-family: var(--ff-display);
+    font-size: var(--fs-xl);
+    font-weight: var(--fw-bold);
+    font-stretch: var(--wdth-wide);
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--lh-snug);
+  }
+  .no-match-text {
+    color: var(--text-soft);
   }
 </style>

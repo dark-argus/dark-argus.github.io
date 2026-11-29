@@ -1,59 +1,189 @@
 ---
-/** Top band for index pages: eyebrow, big title, lede, optional script aside. */
+/**
+ * Dossier page header for listings, tags, search, about and the legal pages.
+ *
+ *   §02 WRITEUPS ──────────────────────────────────────────
+ *   Writeups⁰³                         lede (right column ≥ 60rem)
+ *                                      voice phrase
+ *   ───────────────────────────────────────────────────────
+ *   FILES 03 │ PLATFORMS 3 │ LATEST SEP 14, 2026      [slot]
+ *
+ * Exactly one <h1> per page lives here. `eyebrow` may carry its own § code
+ * ("§ Legal · Privacy"), or pass `code` separately ("§02").
+ */
+export interface MetaItem {
+  label: string;
+  value: string | number;
+  /** ISO date → rendered as <time datetime>. */
+  datetime?: string;
+}
 interface Props {
   eyebrow: string;
+  /** "§02". Parsed out of `eyebrow` when it starts with "§". */
+  code?: string;
   title: string;
   lede?: string;
-  script?: string;
+  /** Instrument Serif aside: one human phrase. */
+  voice?: string;
+  /** Small mono count after the title (decorative; put the real number in `meta`). */
   count?: number;
+  meta?: MetaItem[];
+  /** e.g. a view-transition-name for the title. */
+  titleStyle?: string;
+  /** Tighter vertical rhythm (legal pages, tag detail). */
+  compact?: boolean;
 }
-const { eyebrow, title, lede, script, count } = Astro.props;
+const { eyebrow, title, lede, voice, count, meta = [], titleStyle, compact = false } = Astro.props;
+const parsed = /^(§\S*)\s+(.*)$/.exec(eyebrow);
+const code = Astro.props.code ?? parsed?.[1];
+const label = Astro.props.code ? eyebrow : (parsed?.[2] ?? eyebrow);
+const pad = (n: number) => String(n).padStart(2, '0');
+const hasAside = !!(lede || voice);
 ---
 
-<header class="page-header">
-  <div class="container inner">
-    <p class="eyebrow">{eyebrow}</p>
-    <h1 class="display title">
-      {title}
-      {count !== undefined && <sup class="count" aria-label={`${count} posts`}>{count}</sup>}
-    </h1>
-    {script && <p class="script aside" aria-hidden="true">{script}</p>}
-    {lede && <p class="lede">{lede}</p>}
-    <slot />
+<header class:list={['page-header', { 'is-compact': compact }]}>
+  <div class="container ph">
+    <p class="section-code section-code--rule ph-code">
+      {code && <span>{code}</span>}
+      {label}
+    </p>
+
+    <div class:list={['ph-grid', { 'has-aside': hasAside }]}>
+      <h1 class="display ph-title" style={titleStyle}>
+        {title}{count !== undefined && <span class="ph-count" aria-hidden="true">{pad(count)}</span>}
+      </h1>
+      {
+        hasAside && (
+          <div class="ph-aside">
+            {voice && <p class="voice ph-voice">{voice}</p>}
+            {lede && <p class="lede ph-lede">{lede}</p>}
+          </div>
+        )
+      }
+    </div>
+
+    {
+      (meta.length > 0 || Astro.slots.has('default')) && (
+        <div class="ph-foot">
+          {meta.length > 0 && (
+            <dl class="ph-meta">
+              {meta.map((m) => (
+                <div>
+                  <dt>{m.label}</dt>
+                  <dd>{m.datetime ? <time datetime={m.datetime}>{m.value}</time> : m.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <slot />
+        </div>
+      )
+    }
   </div>
 </header>
 
 <style>
   .page-header {
-    border-bottom: var(--border);
-    padding-block: clamp(2.75rem, 1.5rem + 4vw, 4.5rem) clamp(2.25rem, 1rem + 3vw, 3.5rem);
+    position: relative;
+    padding-block: clamp(2.5rem, 1.25rem + 5vw, 6rem) clamp(2rem, 1rem + 3vw, 3.5rem);
+    border-bottom: var(--hairline);
+    background: var(--bg);
   }
-  .inner {
+  .page-header.is-compact {
+    padding-block: clamp(2rem, 1rem + 3.5vw, 4rem) clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  }
+  .ph {
     display: grid;
-    gap: 1.1rem;
-    justify-items: start;
+    gap: clamp(1.25rem, 0.75rem + 2vw, 2.25rem);
   }
-  .title {
-    font-size: clamp(3.25rem, 1.5rem + 7vw, 7rem);
+  .ph-grid {
+    display: grid;
+    gap: var(--space-5) var(--grid-gap);
+    align-items: end;
   }
-  .count {
-    display: inline-grid;
-    place-items: center;
-    min-width: 2.4em;
-    margin-left: 0.25em;
-    padding: 0.2em 0.5em;
-    border: var(--border);
-    border-radius: var(--radius-pill);
-    background: var(--c-lime);
-    color: var(--c-ink);
+  @media (min-width: 60rem) {
+    .ph-grid.has-aside {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+    }
+  }
+  .ph-title {
+    font-size: clamp(2.75rem, 0.9rem + 8vw, 8.5rem);
+    overflow-wrap: anywhere;
+    hyphens: manual;
+  }
+  .is-compact .ph-title {
+    font-size: clamp(2.5rem, 1rem + 5.5vw, 6rem);
+  }
+  /* footnote-style count: "Writeups⁰³" */
+  .ph-count {
+    display: inline-block;
+    margin-left: 0.12em;
+    vertical-align: top;
+    translate: 0 0.12em;
     font-family: var(--ff-mono);
-    font-size: 0.8rem;
-    font-weight: 700;
-    vertical-align: super;
-    line-height: 1.2;
+    font-size: max(0.875rem, 0.16em);
+    font-weight: var(--fw-medium);
+    font-stretch: normal;
+    letter-spacing: 0;
+    line-height: 1;
+    color: var(--accent-text);
+    font-variant-numeric: tabular-nums;
   }
-  .aside {
-    font-size: clamp(1.9rem, 1.2rem + 2vw, 2.75rem);
-    margin-top: -0.4rem;
+  .ph-aside {
+    display: grid;
+    gap: var(--space-3);
+    padding-bottom: 0.4em;
+  }
+  .ph-voice {
+    font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem);
+    color: var(--accent-text);
+  }
+  .ph-lede {
+    max-width: 34rem;
+  }
+  .ph-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4) var(--space-6);
+    padding-top: var(--space-4);
+    border-top: var(--hairline);
+  }
+  .ph-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) 0;
+    margin: 0;
+    font-family: var(--ff-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: var(--tracking-mono);
+  }
+  .ph-meta > div {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6em;
+    padding-inline: var(--space-4);
+    border-left: var(--hairline);
+  }
+  .ph-meta > div:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .ph-meta dt {
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .ph-meta dd {
+    margin: 0;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 30rem) {
+    .ph-meta > div {
+      padding-inline: 0 var(--space-4);
+      border-left: 0;
+    }
   }
 </style>

@@ -1,0 +1,162 @@
+---
+/**
+ * Compact index of case files: one hairline row per post, the whole row is
+ * the link. Used by empty states and the 404 ("latest writeups").
+ *
+ *   SEP 14, 2026   Secret Treaties — a knapsack that…     ▮▮▯▯ medium  →
+ */
+import { DIFFICULTY_ACCENT, DIFFICULTY_LEVEL, toneClass } from '@/lib/taxonomy';
+import { withBase } from '@/lib/url';
+import { formatDate, isoDate, isResearch, postPath, type AnyPost } from '@/lib/posts';
+
+interface Props {
+  posts: AnyPost[];
+  label: string;
+}
+const { posts, label } = Astro.props;
+---
+
+<ol class="case-list" role="list" aria-label={label}>
+  {
+    posts.map((p) => {
+      const w = isResearch(p) ? undefined : p.data;
+      const level = w ? DIFFICULTY_LEVEL[w.difficulty] : 0;
+      return (
+        <li>
+          <a class:list={['cl-row', w ? toneClass(DIFFICULTY_ACCENT[w.difficulty]) : 'tone-ember']} href={withBase(postPath(p))}>
+            <time class="cl-date" datetime={isoDate(p.data.date)}>
+              {formatDate(p.data.date)}
+            </time>
+            <span class="cl-title">{p.data.title}</span>
+            <span class="cl-meta">
+              {w ? (
+                <>
+                  <span class="cl-platform">{w.platform}</span>
+                  <span class="cl-diff">
+                    <span class="pips" aria-hidden="true">
+                      {[1, 2, 3, 4].map((n) => (
+                        <i class:list={{ on: n <= level }} />
+                      ))}
+                    </span>
+                    <span class="visually-hidden">, difficulty </span>
+                    {w.difficulty}
+                  </span>
+                </>
+              ) : (
+                <span class="cl-platform">Research</span>
+              )}
+            </span>
+            <span class="i-arrow cl-go" aria-hidden="true" />
+          </a>
+        </li>
+      );
+    })
+  }
+</ol>
+
+<style>
+  .case-list {
+    margin: 0;
+    border-top: var(--hairline);
+  }
+  .cl-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'date go'
+      'title go'
+      'meta go';
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    min-height: 3.5rem;
+    padding: var(--space-4) var(--space-2);
+    border-bottom: var(--hairline);
+    color: var(--text);
+    text-decoration: none;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .cl-date {
+    grid-area: date;
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .cl-title {
+    grid-area: title;
+    font-family: var(--ff-display);
+    font-size: var(--fs-md);
+    font-weight: var(--fw-bold);
+    font-stretch: var(--wdth-wide);
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .cl-meta {
+    grid-area: meta;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    font-family: var(--ff-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: var(--tracking-mono);
+    color: var(--text-muted);
+  }
+  .cl-diff {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    color: var(--tone-text);
+  }
+  .pips {
+    display: inline-flex;
+    gap: 2px;
+  }
+  .pips i {
+    width: 3px;
+    height: 0.7rem;
+    border-radius: 1px;
+    background: var(--tone-line);
+  }
+  .pips i.on {
+    background: var(--tone);
+  }
+  .cl-go {
+    grid-area: go;
+    color: var(--text-muted);
+    transition:
+      translate var(--dur) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  @media (min-width: 48rem) {
+    .cl-row {
+      grid-template-columns: 8.5rem minmax(0, 1fr) auto auto;
+      grid-template-areas: 'date title meta go';
+      gap: var(--space-5);
+    }
+  }
+  @media (hover: hover) {
+    .cl-row:hover {
+      background: var(--surface);
+    }
+    .cl-row:hover .cl-go {
+      color: var(--accent-text);
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .cl-row:hover .cl-go {
+      translate: 3px 0;
+    }
+  }
+  @media (forced-colors: active) {
+    .pips i {
+      forced-color-adjust: none;
+      background: Canvas;
+      outline: 1px solid CanvasText;
+    }
+    .pips i.on {
+      background: CanvasText;
+    }
+  }
+</style>

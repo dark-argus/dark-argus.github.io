@@ -1,5 +1,9 @@
 ---
-/** "#tag" chip linking to the tag page. Color is stable per tag. */
+/**
+ * "#tag" chip linking to the tag page. The tone is stable per tag
+ * (accentFor) and sits on the "#", so colour is never the only signal.
+ * variant "outline" (default) → hairline chip; "fill" → tinted chip.
+ */
 import { withBase } from '@/lib/url';
 import { accentFor, toneClass } from '@/lib/taxonomy';
 
@@ -8,26 +12,57 @@ interface Props {
   variant?: 'outline' | 'fill';
   size?: 'sm' | 'md';
   count?: number;
+  class?: string;
 }
-const { tag, variant = 'outline', size = 'md', count } = Astro.props;
+const { tag, variant = 'outline', size = 'md', count, class: cls = '' } = Astro.props;
 ---
 
 <a
   class:list={[
-    'chip',
-    variant === 'fill' ? 'chip--fill' : 'chip--tag',
+    'chip tag-chip',
+    variant === 'fill' ? 'chip--solid is-fill' : 'chip--tag',
     toneClass(accentFor(tag)),
     { 'chip--sm': size === 'sm' },
+    cls,
   ]}
   href={withBase(`/tags/${tag}/`)}
 >
-  #{tag}{count !== undefined && <span class="count" aria-label={`${count} posts`}>{count}</span>}
+  <span class="hash" aria-hidden="true">#</span><span class="visually-hidden">Tag: </span>{tag}{
+    count !== undefined && (
+      <span class="count">
+        <span class="visually-hidden">, </span>{count}<span class="visually-hidden"> {count === 1 ? 'post' : 'posts'}</span>
+      </span>
+    )
+  }
 </a>
 
 <style>
+  .tag-chip {
+    position: relative;
+    gap: 0;
+  }
+  .hash {
+    color: var(--tone-text);
+    margin-right: 0.08em;
+  }
+  .is-fill {
+    color: var(--text);
+  }
   .count {
-    font-size: 0.85em;
-    opacity: 0.75;
-    margin-left: 0.15em;
+    margin-left: 0.6em;
+    padding-left: 0.6em;
+    border-left: 1px solid var(--tone-line, var(--line-strong));
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .is-fill .count {
+    color: var(--text-soft);
+  }
+  @media (pointer: coarse) {
+    .tag-chip::before {
+      content: '';
+      position: absolute;
+      inset: -0.5rem -0.15rem;
+    }
   }
 </style>

@@ -1,28 +1,243 @@
 ---
+/**
+ * /tags/ — the A–Z index. Each entry is sized and barred by how often it's
+ * filed (three tiers relative to the busiest tag) and carries its stable tone
+ * on the "#". Counts are always printed, so size/colour are never the only cue.
+ */
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHeader from '@/components/PageHeader.astro';
-import TagChip from '@/components/ui/TagChip.astro';
+import StructuredData from '@/components/StructuredData.astro';
 import { getAllPosts, tagCounts } from '@/lib/posts';
+import { accentFor, toneClass } from '@/lib/taxonomy';
+import { withBase } from '@/lib/url';
 
-const tags = tagCounts(await getAllPosts());
+const posts = await getAllPosts();
+const tags = tagCounts(posts);
+const max = Math.max(1, ...tags.map((t) => t.count));
+const min = Math.min(max, ...tags.map((t) => t.count));
+const tier = (n: number) => {
+  if (max === min) return 'md';
+  const r = (n - min) / (max - min);
+  return r > 0.66 ? 'lg' : r > 0.33 ? 'md' : 'sm';
+};
+
+const groups = new Map<string, typeof tags>();
+for (const t of [...tags].sort((a, b) => a.tag.localeCompare(b.tag))) {
+  const k = /[a-z]/.test(t.tag[0]!) ? t.tag[0]!.toUpperCase() : '0–9';
+  groups.set(k, [...(groups.get(k) ?? []), t]);
+}
+const top = tags[0];
+const description = 'Every tag used across research and writeups, A to Z, with how often each one is filed.';
 ---
 
-<BaseLayout title="Tags" description="Every tag used across research and writeups.">
-  <PageHeader eyebrow="// Index" title="Tags" count={tags.length} lede="Everything, grouped by what it's about." />
-  <section class="section section--alt" aria-label="All tags">
-    <div class="container cloud">
-      {tags.map(({ tag, count }) => <TagChip tag={tag} variant="fill" count={count} />)}
+<BaseLayout title="Tags" description={description}>
+  <StructuredData
+    slot="head"
+    page={{ name: 'Tags', description, type: 'CollectionPage' }}
+    breadcrumbs={[{ name: 'Tags', path: '/tags/' }]}
+  />
+  <PageHeader
+    code="§04"
+    eyebrow="Index"
+    title="Tags"
+    count={tags.length}
+    lede="Every tag across research and writeups, A to Z. The longer the bar, the more often it's filed."
+    meta={[
+      { label: 'Tags', value: tags.length },
+      { label: 'Posts', value: posts.length },
+      ...(top ? [{ label: 'Most filed', value: `#${top.tag} (${top.count})` }] : []),
+    ]}
+  />
+
+  <section class="section section--flush tags-section" aria-labelledby="az-title">
+    <div class="container">
+      <h2 class="visually-hidden" id="az-title">Tags A to Z</h2>
+      <nav class="jump" aria-label="Jump to letter">
+        <ol role="list">
+          {
+            [...groups.keys()].map((k) => (
+              <li>
+                <a href={`#letter-${k}`}>{k}</a>
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+
+      <div class="az">
+        {
+          [...groups].map(([k, list]) => (
+            <section class="letter" id={`letter-${k}`} aria-labelledby={`letter-${k}-t`}>
+              <h3 class="letter-key" id={`letter-${k}-t`}>
+                {k}
+                <span class="visually-hidden">
+                  , {list.length} {list.length === 1 ? 'tag' : 'tags'}
+                </span>
+              </h3>
+              <ul class="entries" role="list">
+                {list.map(({ tag, count }) => (
+                  <li>
+                    <a
+                      class:list={['entry', `t-${tier(count)}`, toneClass(accentFor(tag))]}
+                      href={withBase(`/tags/${tag}/`)}
+                      style={`--w:${((count / max) * 100).toFixed(1)}%`}
+                    >
+                      <span class="entry-name">
+                        <span class="hash" aria-hidden="true">
+                          #
+                        </span>
+                        {tag}
+                      </span>
+                      <span class="entry-n">
+                        {count}
+                        <span class="visually-hidden">{count === 1 ? ' post' : ' posts'}</span>
+                      </span>
+                      <span class="entry-bar" aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
+        }
+      </div>
     </div>
   </section>
 </BaseLayout>
 
 <style>
-  .section {
-    border-top: 0;
+  .tags-section {
+    padding-block: clamp(1.5rem, 1rem + 2vw, 2.5rem) var(--section-y);
   }
-  .cloud {
+
+  /* letter strip */
+  .jump {
+    position: sticky;
+    top: var(--nav-h);
+    z-index: var(--z-sticky);
+    margin-bottom: clamp(1.5rem, 1rem + 2vw, 3rem);
+    padding-block: var(--space-2);
+    background: var(--bg);
+    border-bottom: var(--hairline);
+  }
+  .jump ol {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.85rem;
+    gap: var(--space-1);
+    margin: 0;
+  }
+  .jump a {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    padding-inline: 0.4rem;
+    border-radius: var(--radius);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
+    color: var(--text-soft);
+    text-decoration: none;
+  }
+  @media (hover: hover) {
+    .jump a:hover {
+      background: var(--surface);
+      color: var(--text);
+    }
+  }
+
+  /* letter groups */
+  .az {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: clamp(2rem, 1rem + 2vw, 3rem) var(--grid-gap);
+    align-items: start;
+  }
+  .letter {
+    display: grid;
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    gap: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: var(--hairline-strong);
+    scroll-margin-top: calc(var(--nav-h) + 5rem);
+  }
+  .letter-key {
+    font-family: var(--ff-display);
+    font-size: 2.75rem;
+    font-weight: var(--fw-black);
+    font-stretch: var(--wdth-wide);
+    letter-spacing: var(--tracking-display);
+    line-height: 0.85;
+    color: var(--text);
+  }
+  .entries {
+    display: grid;
+    margin: 0;
+  }
+  .entry {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 2.75rem;
+    padding-block: 0.6rem 0.75rem;
+    border-bottom: var(--hairline);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .entry-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-family: var(--ff-mono);
+    font-size: var(--fs-sm);
+    letter-spacing: 0.01em;
+  }
+  .hash {
+    color: var(--tone-text);
+  }
+  .t-md .entry-name {
+    font-size: var(--fs-base);
+    font-weight: var(--fw-medium);
+  }
+  .t-lg .entry-name {
+    font-family: var(--ff-display);
+    font-size: var(--fs-lg);
+    font-weight: var(--fw-bold);
+    font-stretch: var(--wdth-wide);
+    letter-spacing: var(--tracking-tight);
+  }
+  .entry-n {
+    flex: none;
+    font-family: var(--ff-mono);
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  /* frequency bar along the bottom hairline */
+  .entry-bar {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: var(--w);
+    height: 2px;
+    background: var(--tone);
+    transition: height var(--dur-fast) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .entry:hover .entry-name {
+      text-decoration: underline;
+      text-decoration-color: var(--tone);
+      text-underline-offset: 0.25em;
+    }
+    .entry:hover .entry-bar {
+      height: 3px;
+    }
+  }
+  @media (forced-colors: active) {
+    .entry-bar {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
   }
 </style>

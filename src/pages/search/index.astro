@@ -1,27 +1,119 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHeader from '@/components/PageHeader.astro';
+import StructuredData from '@/components/StructuredData.astro';
 import SearchUI from '@/components/SearchUI.astro';
+import { withBase } from '@/lib/url';
+
+const description = 'Full-text search across research and writeups.';
 ---
 
-<BaseLayout title="Search" description="Full-text search across research and writeups." noindex>
-  <PageHeader eyebrow="// Search" title="Search" script="a hundred eyes, one query." />
-  <section class="section section--alt" aria-label="Search">
-    <div class="container narrow">
-      <SearchUI id="page" autofocus />
-      <noscript>
-        <p class="note-box">Search runs in your browser and needs JavaScript. Everything is also reachable from the
-        <a href="../research/">research</a>, <a href="../writeups/">writeups</a> and <a href="../tags/">tags</a> pages.</p>
-      </noscript>
+<BaseLayout title="Search" description={description} noindex>
+  <StructuredData
+    slot="head"
+    page={{ name: 'Search', description, type: 'SearchResultsPage' }}
+    breadcrumbs={[{ name: 'Search', path: '/search/' }]}
+  />
+  <PageHeader
+    code="§05"
+    eyebrow="Query"
+    title="Search"
+    compact
+    voice="a hundred eyes, one query."
+    lede="Full-text search across every writeup and research post, section headings included. Share the URL to share the query."
+  />
+  <section class="section section--flush search-section" aria-label="Search">
+    <div class="container search-grid">
+      <div class="search-main">
+        <SearchUI id="page" variant="page" autofocus />
+        <noscript>
+          <p class="note-box">
+            <span class="label">No JavaScript</span>
+            <span>
+              Search runs in your browser, so it needs JavaScript. Everything is also reachable from the
+              <a href={withBase('/research/')}>research</a>, <a href={withBase('/writeups/')}>writeups</a> and
+              <a href={withBase('/tags/')}>tags</a> pages.
+            </span>
+          </p>
+        </noscript>
+      </div>
+      <aside class="search-side" aria-labelledby="browse-title">
+        <h2 class="side-title" id="browse-title">Or browse</h2>
+        <ul role="list" class="side-links">
+          <li><a class="arrow-link" href={withBase('/writeups/')}>Writeups</a></li>
+          <li><a class="arrow-link" href={withBase('/research/')}>Research</a></li>
+          <li><a class="arrow-link" href={withBase('/tags/')}>Tags A–Z</a></li>
+        </ul>
+        <p class="side-tip">
+          Anywhere on the site, press <kbd class="kbd">/</kbd> or <kbd class="kbd" data-kbd-mod>⌘K</kbd> to search
+          without leaving the page.
+        </p>
+      </aside>
     </div>
   </section>
 </BaseLayout>
 
 <style>
-  .section {
-    border-top: 0;
+  .search-section {
+    padding-block: clamp(1.5rem, 1rem + 2.5vw, 3rem) var(--section-y);
   }
-  .narrow {
+  .search-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-7);
+  }
+  @media (min-width: 60rem) {
+    .search-grid {
+      grid-template-columns: minmax(0, 1fr) 15rem;
+      gap: clamp(2rem, 1rem + 3vw, 5rem);
+      align-items: start;
+    }
+  }
+  .search-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
     max-width: 48rem;
+    min-width: 0;
+  }
+  .search-side {
+    display: grid;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: var(--hairline);
+  }
+  @media (min-width: 60rem) {
+    .search-side {
+      position: sticky;
+      top: calc(var(--nav-h) + var(--space-5));
+    }
+  }
+  .side-title {
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    font-weight: var(--fw-medium);
+    font-stretch: normal;
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .side-links {
+    display: grid;
+    margin: 0;
+  }
+  .side-links .arrow-link {
+    width: 100%;
+    justify-content: space-between;
+    border-bottom: var(--hairline);
+    text-decoration: none;
+  }
+  .side-tip {
+    margin-top: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    line-height: 1.7;
+  }
+  .note-box span:last-child {
+    color: var(--text-soft);
   }
 </style>
