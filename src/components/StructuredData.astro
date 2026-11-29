@@ -40,7 +40,7 @@ export interface StructuredDataProps {
   page?: {
     name: string;
     description?: string;
-    type?: 'WebPage' | 'CollectionPage' | 'AboutPage' | 'ContactPage' | 'SearchResultsPage';
+    type?: 'WebPage' | 'CollectionPage' | 'AboutPage' | 'ProfilePage' | 'ContactPage' | 'SearchResultsPage';
   };
   /** Breadcrumb trail after "Home" (Home is prepended). Ignored for posts (built automatically). */
   breadcrumbs?: Crumb[];
@@ -172,6 +172,7 @@ if (post) {
     ...(page.description ? { description: page.description } : {}),
     inLanguage: SITE.locale,
     isPartOf: { '@id': ids.website },
+    ...(page.type === 'ProfilePage' || page.type === 'AboutPage' ? { mainEntity: { '@id': ids.person } } : {}),
     ...(trail.length > 1 ? { breadcrumb: { '@id': ids.breadcrumb } } : {}),
   });
   if (trail.length > 1) graph.push(crumbList(trail));

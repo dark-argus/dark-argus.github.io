@@ -59,8 +59,8 @@ const toc: TocEntry[] = [
         addresses for security. I don't get those logs.
       </li>
       <li>
-        <strong>Your theme choice stays in your browser.</strong> If you pick dark or light, that one word is saved in
-        your browser's local storage and never sent anywhere.
+        <strong>Your preferences stay in your browser.</strong> If you pick dark or light, that one word is saved in
+        your browser's local storage, along with your last few searches if you use search. Neither is ever sent anywhere.
       </li>
       <li>
         <strong>If you email me, I get what you send.</strong> I use it to reply, and nothing else.
@@ -141,6 +141,12 @@ const toc: TocEntry[] = [
     matching happens locally, so your queries aren't sent to a search server. One caveat: if you open or share a
     link like <code>/search/?q=kerberos</code>, that full address, query included, is requested from the host like any
     other page, and stays in your browser history.
+  </p>
+  <p>
+    To make searching again quicker, the search box remembers your <strong>last five searches</strong> in your
+    browser's <code>localStorage</code> under the key <code>argus:recent-searches</code>. A search is saved only when
+    you open one of its results. The list is never sent to any server, and you can wipe it at any time with the
+    <strong>Clear</strong> button under "Recent" in the search box, or by clearing this site's data in your browser.
   </p>
 
   <h2 id="email">If you email me</h2>
@@ -263,8 +269,8 @@ const toc: TocEntry[] = [
   <h2 id="cookies">Cookies &amp; the missing banner</h2>
   <p>
     You won't see a cookie banner because there's nothing to consent to. The site sets no cookies. The only thing it
-    ever stores on your device is the theme preference described above. It's saved only when you click the toggle,
-    exists only to provide the feature you asked for, and never leaves your browser. Under the EU ePrivacy Directive
+    ever stores on your device are the theme preference and recent-search list described above. Each is saved only
+    when you use that feature, exists only to provide it, and never leaves your browser. Under the EU ePrivacy Directive
     (Art. 5(3)) and the UK's PECR (reg. 6), storage that's <em>strictly necessary</em> for a service you've explicitly
     requested doesn't require consent.
   </p>
