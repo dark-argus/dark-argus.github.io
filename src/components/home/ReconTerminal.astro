@@ -1,0 +1,257 @@
+---
+/**
+ * The hero "recon" session. A short scripted run against the LATEST writeup,
+ * built entirely from its frontmatter (id, platform, category, difficulty,
+ * chain phases). The final state is the HTML: with no JS or under reduced
+ * motion this is simply a finished terminal. src/scripts/home-recon.ts only
+ * animates the reveal (visibility toggles, so layout never moves).
+ */
+import { withBase } from '@/lib/url';
+import { postPath, readingTime, type Writeup } from '@/lib/posts';
+import { shortTitle } from '@/data/home';
+
+interface Props {
+  post: Writeup;
+}
+const { post } = Astro.props;
+const d = post.data;
+const chain = d.chain?.length ? d.chain : [{ phase: 'Recon', label: '' }, { phase: 'Owned', label: '' }];
+const pad = (n: number) => String(n).padStart(2, '0');
+const slug = post.id;
+---
+
+<div class="terminal recon" data-recon aria-label={`Recon session replaying ${shortTitle(d.title)}`} role="group">
+  <div class="terminal-bar">
+    <span class="terminal-dots"><i></i></span>
+    <span class="bar-title">argus@ops: ~/cases</span>
+    <span class="bar-live"><span class="status-dot" aria-hidden="true"></span> live</span>
+  </div>
+  <div class="terminal-body recon-body">
+    <p class="line" data-type><span class="prompt" aria-hidden="true">$</span> <span data-text>argus --target {slug}</span></p>
+    <p class="line out" data-step>
+      <span class="arrow" aria-hidden="true">↳</span>
+      <span>{d.platform}</span><span class="sep" aria-hidden="true">/</span><span>{d.category}</span><span
+        class="sep"
+        aria-hidden="true">/</span
+      ><span>{d.difficulty}</span>
+    </p>
+    <ol class="phases" role="list">
+      {
+        chain.map((step, i) => {
+          const last = i === chain.length - 1;
+          return (
+            <li class:list={['phase', { 'is-last': last }]} data-step data-phase>
+              <span class="idx">[{pad(i + 1)}]</span>
+              <span class="name">{step.phase}</span>
+              <span class="leader" aria-hidden="true" />
+              <span class="status">
+                <span class="st-wait" aria-hidden="true">
+                  ···
+                </span>
+                <span class:list={['st-done', { owned: last }]}>{last ? 'owned' : 'ok'}</span>
+              </span>
+            </li>
+          );
+        })
+      }
+    </ol>
+    <p class="line" data-type><span class="prompt" aria-hidden="true">$</span> <span data-text>open case-file</span></p>
+    <a class="case" href={withBase(postPath(post))} data-step>
+      <span class="case-k">Case file · {readingTime(post)} min read</span>
+      <span class="case-t">{d.title}</span>
+      <span class="case-go i-arrow">Read it</span>
+    </a>
+    <p class="line idle" aria-hidden="true"><span class="prompt">$</span> <span class="caret"></span></p>
+  </div>
+</div>
+
+<style>
+  .recon {
+    --term-pad: clamp(1rem, 0.75rem + 1vw, 1.5rem);
+    position: relative;
+    font-size: clamp(0.75rem, 0.7rem + 0.2vw, 0.875rem);
+    box-shadow: 0 40px 80px -40px rgb(0 0 0 / 0.6);
+  }
+  .terminal-bar {
+    gap: var(--space-3);
+  }
+  .bar-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-transform: none;
+    letter-spacing: 0.02em;
+  }
+  .bar-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    color: #9df26b;
+    --tone: #9df26b;
+  }
+  .recon-body {
+    display: grid;
+    gap: 0.15rem;
+    padding: var(--term-pad);
+    white-space: normal;
+    overflow: visible;
+  }
+  .line {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .prompt {
+    color: #9df26b;
+  }
+  .out {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5ch;
+    padding-left: 2ch;
+    margin-bottom: 0.6rem;
+  }
+  .arrow {
+    margin-left: -2ch;
+    width: 1.5ch;
+  }
+  .sep {
+    opacity: 0.55;
+  }
+
+  .phases {
+    margin: 0 0 0.6rem;
+    padding: 0;
+    list-style: none;
+  }
+  .phase {
+    display: grid;
+    grid-template-columns: auto auto minmax(1ch, 1fr) 6ch;
+    align-items: baseline;
+    gap: 1ch;
+  }
+  .idx {
+    color: var(--code-muted);
+  }
+  .name {
+    color: var(--code-text);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .leader {
+    border-bottom: 1px dotted rgb(236 233 226 / 0.22);
+    translate: 0 -0.3em;
+  }
+  .status {
+    display: grid;
+    justify-items: end;
+  }
+  .status > * {
+    grid-area: 1 / 1;
+  }
+  .st-wait {
+    visibility: hidden;
+    color: var(--code-muted);
+  }
+  .st-done {
+    color: #9df26b;
+  }
+  .st-done.owned {
+    color: #ff6b35;
+    font-weight: var(--fw-semibold);
+  }
+
+  /* the link the session lands on */
+  .case {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0.4rem 0 0.6rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid rgb(236 233 226 / 0.16);
+    border-left: 2px solid var(--accent);
+    border-radius: var(--radius);
+    background: rgb(236 233 226 / 0.035);
+    color: var(--code-text);
+    text-decoration: none;
+    transition:
+      border-color var(--dur) var(--ease-out),
+      background-color var(--dur) var(--ease-out);
+  }
+  .case-k {
+    color: var(--code-muted);
+    font-size: var(--fs-2xs);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+  }
+  .case-t {
+    font-family: var(--ff-display);
+    font-size: clamp(1rem, 0.9rem + 0.4vw, 1.2rem);
+    font-weight: var(--fw-bold);
+    font-stretch: var(--wdth-wide);
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .case-go {
+    color: #ff6b35;
+    font-size: var(--fs-xs);
+  }
+  @media (hover: hover) {
+    .case:hover {
+      border-color: rgb(236 233 226 / 0.32);
+      border-left-color: var(--accent);
+      background: rgb(255 90 31 / 0.07);
+    }
+  }
+  .case:focus-visible {
+    outline-offset: 2px;
+  }
+
+  /* ---- armed by home-recon.ts (motion allowed + JS). Visibility only:
+     every line keeps its box, so the terminal never changes height. */
+  .recon:global(.is-armed) [data-step]:not(:global(.is-shown)),
+  .recon:global(.is-armed) .idle:not(:global(.is-shown)) {
+    visibility: hidden;
+  }
+  .recon:global(.is-armed) [data-type]:not(:global(.is-shown)) {
+    visibility: hidden;
+  }
+  .recon :global(.ghost) {
+    visibility: hidden;
+  }
+  .recon :global(.type-caret) {
+    width: 0.6em;
+    margin-right: -0.6em;
+    color: var(--code-text);
+  }
+  .recon:global(.is-armed) .phase:not(:global(.is-done)) .st-done {
+    visibility: hidden;
+  }
+  .recon:global(.is-armed) .phase:global(.is-shown):not(:global(.is-done)) .st-wait {
+    visibility: visible;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .recon :global(.is-shown) {
+      animation: line-in 180ms var(--ease-out);
+    }
+    .st-done {
+      transition: color var(--dur) var(--ease-out);
+    }
+  }
+  @keyframes line-in {
+    from {
+      opacity: 0;
+    }
+  }
+  .bar-live :global(.status-dot) {
+    background: #9df26b;
+  }
+  @media (forced-colors: active) {
+    .case {
+      border: 1px solid LinkText;
+    }
+  }
+</style>

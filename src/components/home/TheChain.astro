@@ -1,0 +1,264 @@
+---
+/**
+ * §02 — how a box falls. Five fixed stages; each one quotes a real step from
+ * the writeups' `chain` frontmatter and counts how many logged steps landed
+ * there. CSS only: a scroll-driven rail fills stage by stage (when supported
+ * and motion is allowed), and hovering a stage quiets the others.
+ */
+import { withBase } from '@/lib/url';
+import { postPath, readingTime, type Writeup } from '@/lib/posts';
+import { STAGES, bucketChains, pickExamples, shortTitle } from '@/data/home';
+
+interface Props {
+  writeups: Writeup[];
+}
+const { writeups } = Astro.props;
+const buckets = bucketChains(writeups);
+const examples = pickExamples(buckets);
+const totalMinutes = writeups.reduce((n, w) => n + readingTime(w), 0);
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<section class="section section--alt chain" aria-labelledby="chain-title">
+  <div class="container">
+    <header class="section-head">
+      <p class="section-code"><span>§02</span> The chain</p>
+      <h2 id="chain-title" class="section-title">How a box falls</h2>
+      <p class="lede">
+        Every writeup here follows the same five beats. The quotes are pulled from the case files, not written for
+        this page.
+      </p>
+    </header>
+
+    <ol class="stages" role="list">
+      {
+        STAGES.map((stage, i) => {
+          const ex = examples[stage.key];
+          const n = buckets[stage.key].length;
+          return (
+            <li class="stage" style={`--i: ${i}`}>
+              <div class="s-top">
+                <span class="s-num" aria-hidden="true">
+                  {pad(i + 1)}
+                </span>
+                <span class="s-rail" aria-hidden="true" />
+              </div>
+              <h3 class="s-name">{stage.name}</h3>
+              <p class="s-body">{stage.body}</p>
+              <div class="s-file">
+                {stage.key === 'report' ? (
+                  <>
+                    <p class="s-count mono">
+                      {writeups.length} published, {totalMinutes} min of reading
+                    </p>
+                    <p class="s-quote">Dead ends included. Screenshots at every stage.</p>
+                  </>
+                ) : ex ? (
+                  <>
+                    <p class="s-count mono">
+                      {n} logged {n === 1 ? 'step' : 'steps'}
+                    </p>
+                    <blockquote class="s-quote">
+                      <p>{ex.label}</p>
+                    </blockquote>
+                    <a class="s-src" href={withBase(postPath(ex.post))}>
+                      {shortTitle(ex.post.data.title)}
+                      <span class="visually-hidden">, {ex.phase}</span>
+                    </a>
+                  </>
+                ) : (
+                  <p class="s-count mono">No logged steps yet</p>
+                )}
+              </div>
+            </li>
+          );
+        })
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .stages {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    view-timeline-name: --stages;
+  }
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    .stages {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--grid-gap);
+    }
+  }
+  @media (min-width: 64rem) {
+    .stages {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  .stage {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto auto auto 1fr;
+    align-content: start;
+    gap: var(--space-3);
+    padding: var(--space-5) 0 var(--space-6);
+  }
+  @media (min-width: 64rem) {
+    .stage {
+      padding: 0 var(--space-5) 0 0;
+    }
+  }
+  @media (max-width: 39.99rem) {
+    .stage {
+      padding-block: var(--space-4) var(--space-5);
+      gap: var(--space-2);
+    }
+    .s-num {
+      font-size: 2rem;
+    }
+    .s-file {
+      margin-top: var(--space-2);
+      padding-top: var(--space-3);
+    }
+  }
+  /* line the five columns up row by row (number, name, body, file) */
+  @supports (grid-template-rows: subgrid) {
+    @media (min-width: 40rem) {
+      .stage {
+        grid-row: span 4;
+        grid-template-rows: subgrid;
+      }
+    }
+  }
+
+  .s-top {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-2);
+  }
+  .s-num {
+    font-family: var(--ff-display);
+    font-size: clamp(2.5rem, 1.8rem + 2vw, 3.75rem);
+    font-weight: var(--fw-black);
+    font-stretch: var(--wdth-wide);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--tracking-display);
+    line-height: 1;
+    color: var(--text-muted);
+  }
+  .s-rail {
+    position: relative;
+    flex: 1;
+    height: 1px;
+    background: var(--line-strong);
+    overflow: hidden;
+  }
+  /* the rail's ember fill; static full when scroll timelines are unavailable */
+  .s-rail::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform-origin: left;
+  }
+  .stage:last-child .s-num {
+    color: var(--accent-text);
+  }
+
+  .s-name {
+    margin: 0;
+    font-family: var(--ff-display);
+    font-size: var(--fs-xl);
+    font-weight: var(--fw-heavy);
+    font-stretch: var(--wdth-wide);
+    letter-spacing: var(--tracking-tight);
+    line-height: 1;
+  }
+  .s-body {
+    margin: 0;
+    font-size: var(--fs-sm);
+    line-height: 1.55;
+    color: var(--text-soft);
+    max-width: 34ch;
+  }
+  .s-file {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px dotted var(--line-strong);
+  }
+  .s-count {
+    margin: 0;
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .s-quote {
+    margin: 0;
+    font-family: var(--ff-mono);
+    font-size: var(--fs-xs);
+    line-height: 1.6;
+    color: var(--text);
+  }
+  .s-quote p {
+    margin: 0;
+  }
+  .s-src {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+    color: var(--accent-text);
+    text-decoration-color: currentColor;
+  }
+
+  /* hover/focus: the stage under the pointer lights its number */
+  @media (hover: hover) {
+    .stage:hover .s-num {
+      color: var(--accent-text);
+    }
+  }
+  .stage:has(.s-src:focus-visible) .s-num {
+    color: var(--accent-text);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .s-num {
+      transition: color var(--dur) var(--ease-out);
+    }
+  }
+
+  /* scroll-driven: rails fill in order as the row scrolls through view */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) and (animation-range: 0% 100%) {
+      .s-rail::after {
+        animation: rail-fill linear both;
+        animation-timeline: --stages;
+        animation-range: entry calc(40% + var(--i) * 12%) entry calc(52% + var(--i) * 12%);
+      }
+      .s-num {
+        animation: num-on linear both;
+        animation-timeline: --stages;
+        animation-range: entry calc(36% + var(--i) * 12%) entry calc(44% + var(--i) * 12%);
+      }
+    }
+  }
+  @keyframes rail-fill {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes num-on {
+    from {
+      color: var(--line-strong);
+    }
+  }
+</style>

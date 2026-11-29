@@ -1,65 +1,97 @@
 ---
 /**
- * Full-width ticker strip (lime band, eye separators). Pure CSS animation: two identical groups
- * slide by -50% for a seamless loop. A CSS-only pause toggle (checkbox +
- * :has) satisfies WCAG 2.2.2; reduced-motion stops it entirely.
+ * Topics marquee, built from the real tags in the archive.
+ *
+ * - The moving band is decorative (aria-hidden, links removed from the tab
+ *   order). Screen readers and keyboard users get a real <nav> of tag links.
+ *   That list is visually hidden until it takes focus, then it replaces the
+ *   band as plain chips, so focus is never invisible.
+ * - Animated only under prefers-reduced-motion: no-preference; under reduce
+ *   the chips show instead of the band.
+ * - Pauses on hover, and a CSS-only toggle pauses it for everyone else
+ *   (WCAG 2.2.2).
  */
 import EyeIcon from '../eye/EyeIcon.astro';
-import { SITE } from '~site';
+import { withBase } from '@/lib/url';
 
 interface Props {
-  items?: readonly string[];
+  tags: { tag: string; count: number }[];
   label?: string;
 }
-const { items = SITE.ticker, label = 'Topics covered' } = Astro.props;
-const id = `tick-${crypto.randomUUID().slice(0, 6)}`;
-// Repeat so one group is always wider than the widest screens.
-const run = [...items, ...items];
+const { tags, label = 'Topics' } = Astro.props;
+const id = `mq-${crypto.randomUUID().slice(0, 6)}`;
+const human = (t: string) => t.replace(/-/g, ' ');
+// One group must be wider than the widest screen, so repeat short lists.
+const reps = Math.max(1, Math.ceil(24 / Math.max(1, tags.length)));
+const run = Array.from({ length: reps }, () => tags).flat();
+const seconds = Math.max(40, run.length * 3.2);
 ---
 
-<div class="ticker">
-  <input type="checkbox" id={id} class="ticker-toggle visually-hidden" />
-  <label for={id} class="ticker-pause" title="Pause / play ticker">
-    <span class="visually-hidden">Pause ticker animation</span>
-    <svg class="icon-pause" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z"></path></svg><svg class="icon-play" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"></path></svg>
-  </label>
-  <div class="viewport">
-    <div class="track">
-      {
-        [0, 1].map((copy) => (
-          <ul class="group" role="list" aria-label={copy === 0 ? label : undefined} aria-hidden={copy === 1 ? 'true' : undefined}>
-            {run.map((item) => (
-              <li>
-                <span>{item}</span>
-                <EyeIcon class="sep" size="1.1em" />
-              </li>
-            ))}
-          </ul>
-        ))
-      }
+{
+  tags.length > 0 && (
+    <div class="topics" style={`--mq-dur: ${seconds}s`}>
+      <input type="checkbox" id={id} class="mq-toggle visually-hidden" aria-label="Pause the topics band" />
+      <div class="band" aria-hidden="true">
+        <div class="track">
+          {[0, 1].map(() => (
+            <ul class="group" role="list">
+              {run.map(({ tag }) => (
+                <li>
+                  <a href={withBase(`/tags/${tag}/`)} tabindex="-1">
+                    {human(tag)}
+                  </a>
+                  <EyeIcon class="sep" size="0.7em" />
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+      <label for={id} class="mq-pause" aria-hidden="true">
+        <svg class="i-pause" viewBox="0 0 12 12">
+          <path d="M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z" />
+        </svg>
+        <svg class="i-play" viewBox="0 0 12 12">
+          <path d="M3 1.5l7 4.5-7 4.5z" />
+        </svg>
+      </label>
+
+      <nav class="mq-list" aria-label={label}>
+        <ul class="chips" role="list">
+          {tags.map(({ tag, count }) => (
+            <li>
+              <a class="chip chip--tag" href={withBase(`/tags/${tag}/`)}>
+                #{tag}
+                <span class="n" aria-label={`${count} ${count === 1 ? 'post' : 'posts'}`}>
+                  {count}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </div>
-  </div>
-</div>
+  )
+}
 
 <style>
-  .ticker {
+  .topics {
     position: relative;
     display: flex;
     align-items: stretch;
-    background: var(--ticker-bg);
-    color: var(--ticker-ink);
-    border-bottom: var(--border);
+    border-block: var(--hairline);
+    background: var(--bg);
     overflow: hidden;
   }
-  .viewport {
+  .band {
     flex: 1;
+    min-width: 0;
     overflow: hidden;
-    mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
   }
   .track {
     display: flex;
     width: max-content;
-    animation: tick var(--ticker-duration) linear infinite;
   }
   .group {
     display: flex;
@@ -68,72 +100,134 @@ const run = [...items, ...items];
     padding: 0;
     list-style: none;
   }
-  li {
+  .group li {
     display: flex;
     align-items: center;
-    gap: 1.75rem;
-    padding: 0.9rem 0 0.9rem 1.75rem;
-    font-family: var(--ff-display);
-    font-size: clamp(1.1rem, 0.9rem + 0.6vw, 1.5rem);
-    line-height: 1;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    gap: clamp(1rem, 0.75rem + 1vw, 2rem);
+    padding: clamp(1rem, 0.8rem + 0.8vw, 1.6rem) 0 clamp(1rem, 0.8rem + 0.8vw, 1.6rem) clamp(1rem, 0.75rem + 1vw, 2rem);
     white-space: nowrap;
   }
-  .sep {
-    color: var(--ticker-ink);
+  .group a {
+    font-family: var(--ff-display);
+    font-size: clamp(1.5rem, 1rem + 2vw, 3rem);
+    font-weight: var(--fw-heavy);
+    font-stretch: var(--wdth-wide);
+    letter-spacing: var(--tracking-tight);
+    line-height: 1;
+    color: var(--text);
+    text-decoration: none;
   }
-  @keyframes tick {
+  /* every other topic hollow, so the band has rhythm without colour */
+  .group li:nth-child(even) a {
+    color: transparent;
+    -webkit-text-stroke: 1px var(--text-muted);
+  }
+  .sep {
+    color: var(--accent);
+  }
+
+  .mq-pause {
+    display: none;
+    place-items: center;
+    width: 3rem;
+    min-height: 2.75rem;
+    flex: none;
+    border-left: var(--hairline);
+    color: var(--text-soft);
+    cursor: pointer;
+  }
+  .mq-pause svg {
+    width: 0.75rem;
+    height: 0.75rem;
+    fill: currentColor;
+  }
+  .i-play,
+  .mq-toggle:checked ~ .mq-pause .i-pause {
+    display: none;
+  }
+  .mq-toggle:checked ~ .mq-pause .i-play {
+    display: block;
+  }
+  .mq-toggle:focus-visible ~ .mq-pause {
+    outline: var(--focus-ring);
+    outline-offset: -6px;
+  }
+  @media (hover: hover) {
+    .mq-pause:hover {
+      background: var(--surface);
+      color: var(--text);
+    }
+  }
+
+  /* screen-reader / keyboard list: hidden until focused */
+  .mq-list {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .mq-list .chips {
+    margin: 0;
+  }
+  .n {
+    opacity: 0.7;
+    font-size: 0.85em;
+  }
+  .topics:focus-within:not(:has(.mq-toggle:focus-visible)) .band,
+  .topics:focus-within:not(:has(.mq-toggle:focus-visible)) .mq-pause {
+    display: none;
+  }
+  .topics:focus-within:not(:has(.mq-toggle:focus-visible)) .mq-list {
+    position: static;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    padding: var(--space-5) max(var(--gutter), (100% - var(--container)) / 2);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .track {
+      animation: mq var(--mq-dur, 60s) linear infinite;
+    }
+    .mq-pause {
+      display: grid;
+    }
+    .topics:has(.mq-toggle:checked) .track {
+      animation-play-state: paused;
+    }
+    @media (hover: hover) {
+      .band:hover .track {
+        animation-play-state: paused;
+      }
+    }
+  }
+  @keyframes mq {
     to {
       transform: translateX(-50%);
     }
   }
-  .ticker:has(.ticker-toggle:checked) .track,
-  .ticker:hover .track {
-    animation-play-state: paused;
-  }
 
-  .ticker-pause {
-    order: 2;
-    display: grid;
-    place-items: center;
-    width: 3rem;
-    flex: none;
-    border-left: var(--bw) solid var(--c-ink);
-    background: var(--ticker-bg);
-    color: var(--ticker-ink);
-    font-size: 0.8rem;
-    cursor: pointer;
-    z-index: 1;
-  }
-  .ticker-pause:hover {
-    background: var(--c-ink);
-    color: var(--c-lime);
-  }
-  .ticker-toggle:focus-visible + .ticker-pause {
-    outline: var(--focus-width) solid var(--c-ink);
-    outline-offset: -7px;
-  }
-  .icon-play,
-  .ticker-toggle:checked + .ticker-pause .icon-pause {
-    display: none;
-  }
-  .ticker-toggle:checked + .ticker-pause .icon-play {
-    display: block;
-  }
-  .ticker-pause svg {
-    width: 0.8rem;
-    height: 0.8rem;
-    fill: currentColor;
-  }
+  /* nothing moves → show the real list instead of a frozen band */
   @media (prefers-reduced-motion: reduce) {
-    .track {
-      animation: none;
-    }
-    /* nothing moves → no pause control (hide the checkbox too) */
-    .ticker-pause,
-    .ticker-toggle {
+    .band,
+    .mq-toggle {
       display: none;
+    }
+    .mq-list {
+      position: static;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+      padding: var(--space-5) max(var(--gutter), (100% - var(--container)) / 2);
+    }
+  }
+  @media (forced-colors: active) {
+    .group li:nth-child(even) a {
+      color: CanvasText;
+      -webkit-text-stroke: 0;
     }
   }
 </style>
