@@ -1,89 +1,224 @@
 ---
+/**
+ * "Next target" — the retention card at the end of a post.
+ * Primary: the newer post (or the older one when this is the newest),
+ * drawn big with its kill chain, difficulty and read time. The other
+ * direction, if any, is a quiet secondary link underneath.
+ * The card title shares view-transition-name post-<id> with that post's <h1>.
+ */
 import { withBase } from '@/lib/url';
-import { postPath, type AnyPost } from '@/lib/posts';
+import { isResearch, postPath, readingTime, type AnyPost } from '@/lib/posts';
+import Difficulty from './Difficulty.astro';
 
 interface Props {
+  /** older post */
   prev?: AnyPost;
+  /** newer post */
   next?: AnyPost;
 }
 const { prev, next } = Astro.props;
+const target = next ?? prev;
+const other = next ? prev : undefined;
+const dir = next ? 'Newer case' : 'Older case';
+
+const split = (t: string) => {
+  const i = t.indexOf(' — ');
+  return i > 0 ? [t.slice(0, i), t.slice(i + 3)] : [t, ''];
+};
+const [main, sub] = target ? split(target.data.title) : ['', ''];
+const chain = target && !isResearch(target) ? (target.data.chain ?? []) : [];
 ---
 
 {
-  (prev || next) && (
-    <nav class="prevnext" aria-label="More posts">
-      <div class="container grid">
-        {prev ? (
-          <a class="pn acc-bone" href={withBase(postPath(prev))} rel="prev">
-            <span class="dir i-arrow i-arrow--back">Previous</span>
-            <span class="t">{prev.data.title}</span>
+  target && (
+    <nav class="next" aria-labelledby="next-label">
+      <p class="next-label" id="next-label">
+        <span class="status-dot status-dot--still" aria-hidden="true" />
+        Next target
+      </p>
+      <article class="card card--primary next-card">
+        <div class="next-meta">
+          <span class="mono up">{dir}</span>
+          <span class="mono up">{isResearch(target) ? 'Research' : target.data.platform}</span>
+          {!isResearch(target) && <Difficulty value={target.data.difficulty} size="sm" />}
+          <span class="mono up">{readingTime(target)} min read</span>
+        </div>
+        <h2 class="next-title">
+          <a class="stretched" href={withBase(postPath(target))} rel={next ? 'next' : 'prev'} style={`view-transition-name: post-${target.id}`}>
+            <span class="nt-main">{main}</span>
+            {sub && <span class="visually-hidden"> — </span>}
+            {sub && <span class="nt-sub">{sub}</span>}
           </a>
-        ) : (
-          <span />
+        </h2>
+        <p class="next-sum">{target.data.summary}</p>
+        {chain.length > 0 && (
+          <ol class="next-chain" role="list" aria-label="Kill chain">
+            {chain.map((c, i) => (
+              <li>
+                <span class="seg" aria-hidden="true" />
+                <span class="cp">
+                  <span class="visually-hidden">{i + 1}. </span>
+                  {c.phase}
+                </span>
+              </li>
+            ))}
+          </ol>
         )}
-        {next && (
-          <a class="pn next acc-bone" href={withBase(postPath(next))} rel="next">
-            <span class="dir i-arrow">Next</span>
-            <span class="t">{next.data.title}</span>
-          </a>
-        )}
-      </div>
+        <span class="next-cta" aria-hidden="true">
+          Open case file <span class="i-arrow" />
+        </span>
+      </article>
+      {other && (
+        <a class="arrow-link arrow-link--back other" href={withBase(postPath(other))} rel="prev">
+          <span>
+            Older case: <span class="other-t">{other.data.title}</span>
+          </span>
+        </a>
+      )}
     </nav>
   )
 }
 
 <style>
-  .prevnext {
-    padding-block: 3.5rem;
-    background: var(--bg-alt);
-    border-top: var(--border);
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2rem;
-  }
-  .pn {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    padding: 1.4rem 1.6rem;
-    background: var(--bg);
-    border: var(--border);
-    box-shadow: var(--shadow);
-    text-decoration: none;
-    transition:
-      transform var(--dur-fast) var(--ease-out),
-      box-shadow var(--dur-fast) var(--ease-out);
-  }
-  .pn:hover {
-    transform: translate(var(--shadow-offset), var(--shadow-offset));
-    box-shadow: 0 0 0 var(--shadow-color);
-  }
   .next {
-    text-align: right;
-    align-items: flex-end;
+    display: grid;
+    gap: var(--space-4);
   }
-  .dir {
+  .next-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
     font-family: var(--ff-mono);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    letter-spacing: var(--tracking-eyebrow);
     text-transform: uppercase;
     color: var(--accent-text);
   }
-  .t {
-    font-family: var(--ff-display);
-    font-size: clamp(1.4rem, 1.1rem + 0.8vw, 1.75rem);
-    line-height: 1.05;
-    text-transform: uppercase;
+  .next-label .status-dot {
+    background: var(--accent);
   }
-  @media (max-width: 40rem) {
-    .grid {
-      grid-template-columns: 1fr;
+  .next-card {
+    --card-pad: clamp(1.5rem, 1rem + 2.5vw, 3rem);
+    display: grid;
+    gap: var(--space-5);
+    border-color: var(--line-strong);
+    background:
+      radial-gradient(120% 140% at 100% 0%, rgb(255 90 31 / 0.09), transparent 55%),
+      var(--surface);
+  }
+  .next-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+  .up {
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .next-title {
+    font-family: var(--ff-display);
+    font-weight: var(--fw-black);
+    font-stretch: var(--wdth-wide);
+    letter-spacing: var(--tracking-display);
+    line-height: 0.95;
+  }
+  .nt-main {
+    display: block;
+    font-size: clamp(2.25rem, 1rem + 5vw, 5rem);
+  }
+  .nt-sub {
+    display: block;
+    margin-top: 0.35em;
+    font-family: var(--ff-voice);
+    font-style: italic;
+    font-weight: 400;
+    font-stretch: normal;
+    font-size: clamp(1.25rem, 1rem + 1.2vw, 2rem);
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+    color: var(--text-soft);
+    max-width: 36ch;
+  }
+  .next-sum {
+    max-width: 62ch;
+    font-size: var(--fs-base);
+    line-height: 1.6;
+    color: var(--text-soft);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .next-chain {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .next-chain li {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .seg {
+    height: 3px;
+    border-radius: 2px;
+    background: var(--line-strong);
+  }
+  .next-chain li:last-child .seg {
+    background: var(--accent);
+  }
+  .cp {
+    font-family: var(--ff-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+  .next-cta {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    min-height: 2.875rem;
+    padding: 0.7rem 1.25rem;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+  }
+  @media (hover: hover) {
+    .next-card:hover .nt-main {
+      color: var(--accent-text);
     }
-    .grid > span:empty {
-      display: none;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .next-card:hover .i-arrow::after {
+      translate: 4px 0;
+    }
+  }
+  .other {
+    justify-self: start;
+    text-transform: none;
+    letter-spacing: 0.02em;
+    min-width: 0;
+  }
+  .other > span {
+    min-width: 0;
+  }
+  .other-t {
+    color: var(--text);
+  }
+  @media (forced-colors: active) {
+    .next-cta {
+      border: 1px solid CanvasText;
     }
   }
 </style>

@@ -1,33 +1,47 @@
 ---
 /**
- * Post template (research + writeups).
- * Chrome (header band, chips, prev/next) is brutalist; the article itself
- * is a calm reading surface: flat background, 70ch, 18px, no motion.
+ * Post template (research + writeups) — the "case file".
+ *
+ *   ≥ 75rem   ┌──────────────── header (eyebrow · title · lede) ────────────────┐
+ *             │ meta rail │ kill chain                              │ TOC rail  │
+ *             │ (sticky)  │ body: 68ch measure, wide blocks break out│ (sticky)  │
+ *             └───────────┴──────────────────────────────────────────┴───────────┘
+ *   < 75rem   header → meta panel → kill chain → "Contents" <details> → body,
+ *             plus a floating "Top / Contents" pill.
+ *
+ * Reading progress: a 2px ember bar under the nav, CSS scroll-driven with a
+ * ~400-byte JS fallback (scripts/post-ui.ts).
  */
 import type { MarkdownHeading } from 'astro';
 import { Image } from 'astro:assets';
 import BaseLayout from './BaseLayout.astro';
 import Toc from '@/components/post/Toc.astro';
 import Timeline from '@/components/post/Timeline.astro';
-import PrevNext from '@/components/post/PrevNext.astro';
+import KillChain from '@/components/post/KillChain.astro';
+import CaseClosed from '@/components/post/CaseClosed.astro';
+import Difficulty from '@/components/post/Difficulty.astro';
+import { matchChain } from '@/components/post/chain';
 import StructuredData from '@/components/StructuredData.astro';
 import CveBadge from '@/components/ui/CveBadge.astro';
 import TagChip from '@/components/ui/TagChip.astro';
-import WriteupBadges from '@/components/ui/WriteupBadges.astro';
 import { withBase } from '@/lib/url';
-import { formatDate, isoDate, isResearch, readingMinutes, type AnyPost } from '@/lib/posts';
+import { CATEGORY_ACCENT, toneClass } from '@/lib/taxonomy';
+import { formatDate, getAllPosts, isoDate, isResearch, readingTime, relatedPosts, type AnyPost } from '@/lib/posts';
 import '@/styles/prose.css';
 import '@/styles/code.css';
 
 interface Props {
   post: AnyPost;
   headings: MarkdownHeading[];
+  /** older */
   prev?: AnyPost;
+  /** newer */
   next?: AnyPost;
 }
 const { post, headings, prev, next } = Astro.props;
 const { data } = post;
 const research = isResearch(post);
+const writeup = research ? undefined : post.data;
 const disclosure = research ? post.data.disclosure : undefined;
 const cover = research ? post.data.cover : undefined;
 const coverAlt = research ? (post.data.coverAlt ?? '') : '';
@@ -36,8 +50,35 @@ const coverAlt = research ? (post.data.coverAlt ?? '') : '';
 const tocHeadings: MarkdownHeading[] = disclosure?.length
   ? [...headings, { depth: 2, slug: 'disclosure-timeline', text: 'Disclosure timeline' }]
   : headings;
-const minutes = readingMinutes(post);
+
+// Kill chain → matching section headings (build time).
+const chain = writeup?.chain ?? [];
+const targets = matchChain(chain, headings);
+const phases = new Map<string, { n: number; phase: string }[]>();
+targets.forEach((slug, i) => {
+  if (!slug) return;
+  phases.set(slug, [...(phases.get(slug) ?? []), { n: i + 1, phase: chain[i]!.phase }]);
+});
+
+// "Next target" + related (the target itself is excluded from related so
+// a view-transition-name never appears twice on the page).
+const target = next ?? prev;
+const all = await getAllPosts();
+const related = relatedPosts(
+  post,
+  all.filter((p) => !(target && p.collection === target.collection && p.id === target.id)),
+  3,
+);
+
+const minutes = readingTime(post);
+const kind = research ? 'Research' : 'Writeup';
 const back = research ? { href: '/research/', label: 'All research' } : { href: '/writeups/', label: 'All writeups' };
+
+// "Puppet — HTB Mini Pro Lab Writeup (…)" → big "Puppet" + serif subtitle.
+const cut = data.title.indexOf(' — ');
+const titleMain = cut > 0 ? data.title.slice(0, cut) : data.title;
+const titleSub = cut > 0 ? data.title.slice(cut + 3) : '';
+const titleSize = titleMain.length > 34 ? 'long' : titleMain.length > 18 ? 'mid' : 'short';
 ---
 
 <BaseLayout
@@ -48,48 +89,33 @@ const back = research ? { href: '/research/', label: 'All research' } : { href: 
   publishedTime={data.date}
   modifiedTime={data.updated}
   tags={data.tags}
+  section={research ? 'Research' : 'Writeups'}
 >
   <StructuredData slot="head" post={post} />
+
   <article
     class="post"
     data-pagefind-body
-    data-pagefind-meta={`kind:${research ? 'Research' : `Writeup · ${post.data.platform}`}`}
+    data-pagefind-meta={`kind:${research ? 'Research' : `Writeup · ${writeup?.platform}`}`}
   >
-    <header class="post-header">
-      <div class="container inner">
-        <a class="arrow-link arrow-link--back" href={withBase(back.href)} data-pagefind-ignore>{back.label}</a>
-
-        <div class="chips" data-pagefind-ignore>
-          {
-            research ? (
-              <span class="chip chip--solid">Research</span>
-            ) : (
-              <WriteupBadges data={post.data} />
-            )
-          }
-          {data.cve?.map((id) => <CveBadge id={id} />)}
-          {data.tags.map((t) => <TagChip tag={t} />)}
-        </div>
-
-        <h1 class="display title" data-pagefind-meta="title">{data.title}</h1>
-
-        <p class="meta" data-pagefind-ignore>
-          <time datetime={isoDate(data.date)}>{formatDate(data.date)}</time>
-          <span aria-hidden="true">·</span>
-          <span>{minutes} min read</span>
-          {
-            data.updated && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>
-                  Updated <time datetime={isoDate(data.updated)}>{formatDate(data.updated)}</time>
-                </span>
-              </>
-            )
-          }
+    <div class="read-progress" aria-hidden="true" data-print="hide" data-pagefind-ignore><span></span></div>
+    <div class="post-grid">
+      <header class="post-head" data-post-head>
+        <a class="arrow-link arrow-link--back back" href={withBase(back.href)} data-pagefind-ignore>{back.label}</a>
+        <p class="eyebrow eyebrow--accent kicker" data-pagefind-ignore>
+          <span>§ {kind}</span>
+          {writeup && <span class="kicker-sub">{writeup.platform}</span>}
         </p>
-        <p class="summary">{data.summary}</p>
-
+        <h1
+          class:list={['post-title', `post-title--${titleSize}`]}
+          data-pagefind-meta="title"
+          style={`view-transition-name: post-${post.id}`}
+        >
+          <span class="pt-main">{titleMain}</span>
+          {titleSub && <span class="visually-hidden"> — </span>}
+          {titleSub && <span class="pt-sub">{titleSub}</span>}
+        </h1>
+        <p class="lede post-lede">{data.summary}</p>
         {
           data.sample && (
             <p class="sample-flag" data-pagefind-ignore>
@@ -98,143 +124,565 @@ const back = research ? { href: '/research/', label: 'All research' } : { href: 
             </p>
           )
         }
-      </div>
-    </header>
+      </header>
 
-    {
-      cover && (
-        <div class="container cover-wrap">
-          <Image src={cover} alt={coverAlt} widths={[640, 960, 1280]} sizes="(min-width: 80rem) 1216px, 100vw" loading="eager" fetchpriority="high" class="cover" />
+      <aside class="post-meta" aria-label="Case file details" data-pagefind-ignore>
+        <div class="meta-inner">
+          <p class="meta-title">Case file</p>
+          <dl class="meta-list">
+            <div class="meta-row">
+              <dt>Filed</dt>
+              <dd><time datetime={isoDate(data.date)}>{formatDate(data.date)}</time></dd>
+            </div>
+            {
+              data.updated && (
+                <div class="meta-row">
+                  <dt>Updated</dt>
+                  <dd>
+                    <time datetime={isoDate(data.updated)}>{formatDate(data.updated)}</time>
+                  </dd>
+                </div>
+              )
+            }
+            {
+              writeup && (
+                <>
+                  <div class="meta-row">
+                    <dt>Platform</dt>
+                    <dd>{writeup.platform}</dd>
+                  </div>
+                  <div class="meta-row">
+                    <dt>Category</dt>
+                    <dd class={toneClass(CATEGORY_ACCENT[writeup.category])}>
+                      <span class="cat">{writeup.category}</span>
+                    </dd>
+                  </div>
+                  <div class="meta-row meta-row--diff">
+                    <dt>Difficulty</dt>
+                    <dd>
+                      <Difficulty value={writeup.difficulty} size="sm" />
+                    </dd>
+                  </div>
+                </>
+              )
+            }
+            <div class="meta-row">
+              <dt>Read</dt>
+              <dd>{minutes} min</dd>
+            </div>
+            {
+              chain.length > 0 && (
+                <div class="meta-row">
+                  <dt>Phases</dt>
+                  <dd>{chain.length}</dd>
+                </div>
+              )
+            }
+          </dl>
+          {
+            data.cve && data.cve.length > 0 && (
+              <div class="meta-block">
+                <p class="meta-sub">CVE</p>
+                <div class="chips">
+                  {data.cve.map((id) => (
+                    <CveBadge id={id} size="sm" />
+                  ))}
+                </div>
+              </div>
+            )
+          }
+          {
+            data.tags.length > 0 && (
+              <div class="meta-block meta-tags">
+                <p class="meta-sub">Tags</p>
+                <div class="chips">
+                  {data.tags.map((t) => (
+                    <TagChip tag={t} size="sm" />
+                  ))}
+                </div>
+              </div>
+            )
+          }
         </div>
-      )
-    }
-
-    <div class="container body-grid">
-      <aside class="toc-col" aria-label="Table of contents">
-        <Toc headings={tocHeadings} variant="sidebar" />
       </aside>
 
-      <div class="reading">
-        <div class="toc-inline-wrap">
-          <Toc headings={tocHeadings} variant="inline" />
+      {
+        chain.length > 0 && (
+          <div class="post-chain">
+            <KillChain steps={chain} targets={targets} />
+          </div>
+        )
+      }
+
+      <div class="post-toc" data-print="hide">
+        <Toc headings={tocHeadings} variant="rail" phases={phases} unnumbered={['disclosure-timeline']} />
+      </div>
+
+      <div class="post-body case-body">
+        <div class="toc-inline-wrap" data-print="hide" data-pagefind-ignore>
+          <Toc headings={tocHeadings} variant="inline" phases={phases} unnumbered={['disclosure-timeline']} />
         </div>
+
+        {
+          cover && (
+            <Image
+              src={cover}
+              alt={coverAlt}
+              widths={[640, 960, 1280]}
+              sizes="(min-width: 75rem) 960px, 100vw"
+              loading="eager"
+              fetchpriority="high"
+              class="cover"
+            />
+          )
+        }
 
         <div class="prose">
           <slot />
         </div>
 
         {disclosure && disclosure.length > 0 && <Timeline events={disclosure} />}
-
-        <footer class="post-foot" data-pagefind-ignore>
-          <p class="eyebrow eyebrow--muted">Filed under</p>
-          <div class="chips">{data.tags.map((t) => <TagChip tag={t} variant="fill" />)}</div>
-        </footer>
       </div>
     </div>
+
+    <CaseClosed post={post} prev={prev} next={next} related={related} />
   </article>
 
-  <PrevNext prev={prev} next={next} />
+  <nav class="post-pill" aria-label="Page shortcuts" data-print="hide" data-pagefind-ignore>
+    <a href="#main" class="pill-btn">
+      <span class="pill-arrow" aria-hidden="true"></span>Top
+    </a>
+    <a href="#contents" class="pill-btn pill-contents" data-open-contents>Contents</a>
+  </nav>
 
   <script>
     import '@/scripts/toc-spy';
     import '@/scripts/copy';
     import '@/scripts/zoom';
+    import '@/scripts/post-ui';
   </script>
 </BaseLayout>
 
 <style>
-  .post-header {
-    border-bottom: var(--border);
-    padding-block: clamp(2.5rem, 1.5rem + 3vw, 3.5rem) clamp(2.25rem, 1.5rem + 2vw, 3rem);
-  }
-  .inner {
-    display: grid;
-    gap: 1.25rem;
-    justify-items: start;
-    max-width: calc(66rem + 2 * var(--gutter));
-  }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-  }
-  .title {
-    font-size: var(--fs-2xl);
-    line-height: 0.98;
-    max-width: 20ch;
-    text-wrap: balance;
-  }
-  .meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem 0.6rem;
-    font-family: var(--ff-mono);
-    font-size: 0.8125rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--ink-muted);
-  }
-  .summary {
-    max-width: 47.5rem;
-    font-size: clamp(1.125rem, 1rem + 0.45vw, 1.3125rem);
-    line-height: 1.5;
-    color: var(--ink-soft);
-  }
-  .sample-flag {
-    max-width: 47.5rem;
-    padding: 0.75rem 1rem;
-    border: var(--bw) dashed var(--c-orange);
-    font-size: 0.9375rem;
-  }
-  .sample-flag code {
-    font-family: var(--ff-mono);
-    font-size: 0.85em;
-  }
-
-  .cover-wrap {
-    margin-top: 2.5rem;
-  }
-  .cover-wrap :global(.cover) {
-    width: 100%;
-    height: auto;
-    border: var(--border);
-  }
-
-  .body-grid {
-    display: grid;
-    grid-template-columns: 16.25rem minmax(0, var(--measure));
-    justify-content: center;
-    gap: 4rem;
-    padding-block: 3.5rem 5rem;
-  }
-  .toc-col {
-    min-width: 0;
-  }
-  .reading {
-    min-width: 0;
-  }
-  .toc-inline-wrap {
+  /* ---- reading progress -------------------------------------------- */
+  .read-progress {
+    position: fixed;
+    inset-inline: 0;
+    top: calc(var(--nav-h) + env(safe-area-inset-top));
+    z-index: calc(var(--z-nav) + 1);
+    height: 2px;
+    pointer-events: none;
     display: none;
   }
-  .post-foot {
-    display: grid;
-    gap: 0.9rem;
-    margin-top: 3.5rem;
-    padding-top: 2rem;
-    border-top: var(--border-dashed);
+  .read-progress span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform-origin: 0 50%;
+    transform: scaleX(var(--read, 0));
+  }
+  /* JS fallback (post-ui.ts) sets data-js on the bar */
+  .read-progress[data-js] {
+    display: block;
+  }
+  /* NB: the timeline longhands live in a rule with a DIFFERENT selector from
+     the `animation` shorthand. The CSS minifier otherwise folds
+     animation-timeline into the shorthand, which browsers reject. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+      .read-progress {
+        display: block;
+      }
+      .read-progress span {
+        animation: read-grow linear both;
+      }
+      .read-progress > span {
+        animation-timeline: scroll(root block);
+      }
+      /* Better: track the article body itself (0% = body top reaches the
+         viewport top, 100% = body end reaches the viewport bottom). */
+      @supports (timeline-scope: --x) {
+        .post {
+          timeline-scope: --post-body;
+        }
+        .post :global(.prose) {
+          view-timeline: --post-body block;
+        }
+        .post .read-progress > span {
+          animation-timeline: --post-body;
+          animation-range: contain 0% contain 100%;
+        }
+      }
+    }
+  }
+  @keyframes read-grow {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
   }
 
-  @media (max-width: 64rem) {
-    .body-grid {
-      grid-template-columns: minmax(0, var(--measure));
-      padding-top: 2rem;
+  /* ---- grid ---------------------------------------------------------- */
+  .post-grid {
+    --rail-l: 13.5rem;
+    --rail-r: 15rem;
+    width: min(100% - 2 * var(--gutter), 94rem);
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'head'
+      'meta'
+      'chain'
+      'body';
+    column-gap: clamp(2rem, 1rem + 2vw, 3.5rem);
+    padding-bottom: var(--space-9);
+  }
+  .post-head {
+    grid-area: head;
+  }
+  .post-meta {
+    grid-area: meta;
+    min-width: 0;
+  }
+  .post-chain {
+    grid-area: chain;
+    min-width: 0;
+  }
+  .post-toc {
+    grid-area: toc;
+    display: none;
+  }
+  .post-body {
+    grid-area: body;
+    min-width: 0;
+  }
+
+  @media (min-width: 75rem) {
+    .post-grid {
+      grid-template-columns: var(--rail-l) minmax(0, 1fr) var(--rail-r);
+      grid-template-areas:
+        'head head head'
+        'meta chain toc'
+        'meta body toc';
+      grid-template-rows: auto auto 1fr;
     }
-    .toc-col {
-      display: none;
+    .post-toc {
+      display: block;
+      min-width: 0;
+      padding-top: var(--space-2);
+    }
+    .meta-inner {
+      position: sticky;
+      top: calc(var(--nav-h) + var(--space-6));
     }
     .toc-inline-wrap {
+      display: none;
+    }
+  }
+
+  /* ---- header -------------------------------------------------------- */
+  .post-head {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+    padding-block: clamp(1.5rem, 1rem + 2vw, 3rem) clamp(2rem, 1.25rem + 2.5vw, 3.5rem);
+  }
+  .back {
+    margin-bottom: var(--space-2);
+  }
+  .kicker {
+    gap: 0;
+  }
+  .kicker-sub::before {
+    content: '·';
+    margin-inline: 0.7em;
+    color: var(--text-muted);
+  }
+  .kicker-sub {
+    color: var(--text-soft);
+  }
+  .post-title {
+    margin-top: var(--space-2);
+    max-width: 100%;
+    font-family: var(--ff-display);
+    font-weight: var(--fw-black);
+    font-stretch: var(--wdth-wide);
+    letter-spacing: var(--tracking-display);
+    line-height: var(--lh-tight);
+    text-wrap: balance;
+  }
+  .pt-main {
+    display: block;
+    font-size: clamp(2.5rem, 0.6rem + 7.2vw, 8.5rem);
+    overflow-wrap: break-word;
+  }
+  .post-title--mid .pt-main {
+    font-size: clamp(2.25rem, 0.8rem + 5vw, 6rem);
+  }
+  .post-title--long .pt-main {
+    font-size: clamp(2rem, 1rem + 3.4vw, 4.25rem);
+    line-height: 1;
+  }
+  .pt-sub {
+    display: block;
+    margin-top: 0.4em;
+    max-width: 30ch;
+    font-family: var(--ff-voice);
+    font-style: italic;
+    font-weight: 400;
+    font-stretch: normal;
+    font-size: clamp(1.5rem, 1.05rem + 1.9vw, 3rem);
+    letter-spacing: -0.012em;
+    line-height: 1.08;
+    color: var(--text-soft);
+    text-wrap: balance;
+  }
+  .post-lede {
+    max-width: 44rem;
+    margin-top: var(--space-2);
+  }
+  /* wide screens: the brief sits beside the title, bottom-aligned */
+  @media (min-width: 75rem) {
+    .post-head {
+      grid-template-columns: minmax(0, 1fr) minmax(20rem, 30rem);
+      column-gap: var(--space-8);
+      align-items: end;
+    }
+    .post-head > * {
+      grid-column: 1;
+    }
+    .post-head > .post-lede {
+      grid-column: 2;
+      grid-row: 3;
+      margin: 0 0 0.35rem;
+      padding-top: var(--space-4);
+      border-top: var(--hairline-strong);
+      font-size: var(--fs-md);
+      line-height: 1.6;
+    }
+  }
+  .sample-flag {
+    max-width: 44rem;
+    padding: var(--space-3) var(--space-4);
+    border: 1px dashed var(--accent);
+    border-radius: var(--radius);
+    font-size: var(--fs-sm);
+  }
+
+  /* ---- meta ---------------------------------------------------------- */
+  .meta-inner {
+    display: grid;
+    gap: var(--space-5);
+    padding: var(--space-5);
+    border: var(--hairline);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  .meta-title,
+  .meta-sub {
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    font-weight: var(--fw-medium);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .meta-title {
+    color: var(--accent-text);
+  }
+  .meta-sub {
+    margin-bottom: var(--space-2);
+  }
+  .meta-list {
+    gap: var(--space-3);
+  }
+  .meta-row dd {
+    text-transform: capitalize;
+  }
+  .meta-row--diff {
+    align-items: center;
+  }
+  .meta-row--diff::before {
+    translate: 0 0.1em;
+  }
+  .cat {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+  }
+  .cat::before {
+    content: '';
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--tone);
+  }
+  .chips {
+    gap: var(--space-2);
+  }
+  @media (min-width: 40rem) and (max-width: 74.99rem) {
+    .meta-inner {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: var(--space-7);
+    }
+    .meta-title {
+      grid-column: 1 / -1;
+    }
+    .meta-list {
+      grid-row: span 2;
+    }
+  }
+  @media (min-width: 75rem) {
+    .meta-inner {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .meta-inner {
+      padding-top: var(--space-2);
+    }
+  }
+
+  /* ---- chain + body -------------------------------------------------- */
+  .post-chain {
+    margin-top: var(--space-7);
+  }
+  @media (min-width: 75rem) {
+    .post-chain {
+      margin-top: 0;
+    }
+  }
+  .post-body {
+    padding-top: var(--space-7);
+  }
+  .toc-inline-wrap {
+    margin-bottom: var(--space-7);
+  }
+  @media (min-width: 48rem) {
+    .toc-inline-wrap {
+      max-width: 40rem;
+    }
+  }
+  .post-body :global(.cover) {
+    width: 100%;
+    height: auto;
+    margin-bottom: var(--space-7);
+    border: var(--hairline);
+    border-radius: var(--radius-lg);
+  }
+
+  /* ---- floating pill (< 75rem) -------------------------------------- */
+  .post-pill {
+    position: fixed;
+    right: max(var(--space-4), env(safe-area-inset-right));
+    bottom: max(var(--space-4), calc(env(safe-area-inset-bottom) + var(--space-2)));
+    z-index: var(--z-sticky);
+    display: flex;
+    padding: 3px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-pill);
+    background: var(--nav-bg);
+    box-shadow: var(--shadow-pop);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    backdrop-filter: saturate(1.4) blur(14px);
+  }
+  .pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    padding: 0 1rem;
+    border-radius: var(--radius-pill);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--text);
+  }
+  .pill-btn + .pill-btn {
+    border-left: 1px solid var(--line);
+    border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  }
+  .pill-arrow {
+    width: 0.9em;
+    height: 0.9em;
+    background: currentColor;
+    mask: var(--arrow-mask) center / contain no-repeat;
+    rotate: -90deg;
+  }
+  @media (hover: hover) {
+    .pill-btn:hover {
+      background: var(--surface-2);
+    }
+  }
+  @media (min-width: 75rem) {
+    .post-pill {
+      display: none;
+    }
+  }
+  /* hidden at the very top; fades in once reading starts */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+      .post-pill {
+        animation: pill-in linear both;
+      }
+      nav.post-pill {
+        animation-timeline: scroll(root block);
+        animation-range: 0px 70vh;
+      }
+    }
+  }
+  @keyframes pill-in {
+    from {
+      opacity: 0;
+      visibility: hidden;
+      translate: 0 0.75rem;
+    }
+    40% {
+      opacity: 0;
+      visibility: hidden;
+      translate: 0 0.75rem;
+    }
+    to {
+      opacity: 1;
+      visibility: visible;
+      translate: 0 0;
+    }
+  }
+
+  @media print {
+    .post-grid {
       display: block;
-      margin-bottom: 2.25rem;
+      width: auto;
+      padding: 0;
+    }
+    .post-meta,
+    .post-chain {
+      margin-block: 1.5rem;
+    }
+    .meta-inner {
+      position: static;
+      display: block;
+      border: 1px solid #999;
+    }
+    .pt-main {
+      font-size: 32pt;
+    }
+    .pt-sub {
+      font-size: 18pt;
+    }
+    .back,
+    .post-toc,
+    .toc-inline-wrap,
+    .post-pill,
+    .read-progress {
+      display: none !important;
     }
   }
 </style>

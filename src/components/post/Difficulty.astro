@@ -1,0 +1,71 @@
+---
+/**
+ * Difficulty as a tone chip with level pips: "▮▮▮▯ Hard".
+ * The word carries the meaning; colour and pips only reinforce it.
+ */
+import { DIFFICULTY_ACCENT, DIFFICULTY_LEVEL, toneClass, type Difficulty } from '@/lib/taxonomy';
+
+interface Props {
+  value: Difficulty;
+  size?: 'sm' | 'md';
+}
+const { value, size = 'md' } = Astro.props;
+const level = DIFFICULTY_LEVEL[value];
+---
+
+<span class:list={['diff', toneClass(DIFFICULTY_ACCENT[value]), { 'diff--sm': size === 'sm' }]}>
+  <span class="pips" aria-hidden="true">
+    {[1, 2, 3, 4].map((i) => <i class:list={{ on: i <= level }} />)}
+  </span>
+  <span class="word">{value}</span>
+  <span class="visually-hidden">(level {level} of 4)</span>
+</span>
+
+<style>
+  .diff {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55em;
+    min-height: 1.75rem;
+    padding: 0.15em 0.7em 0.15em 0.6em;
+    border: 1px solid var(--tone-line);
+    border-radius: var(--radius-pill);
+    background: var(--tone-soft);
+    color: var(--tone-text);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    text-transform: capitalize;
+    white-space: nowrap;
+  }
+  .diff--sm {
+    min-height: 1.5rem;
+    font-size: var(--fs-2xs);
+  }
+  .pips {
+    display: inline-flex;
+    gap: 2px;
+  }
+  .pips i {
+    width: 4px;
+    height: 0.8em;
+    border-radius: 1px;
+    background: currentColor;
+    opacity: 0.25;
+  }
+  .pips i.on {
+    background: var(--tone);
+    opacity: 1;
+  }
+  @media (forced-colors: active) {
+    .pips i {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+    .pips i:not(.on) {
+      opacity: 0.3;
+    }
+  }
+</style>

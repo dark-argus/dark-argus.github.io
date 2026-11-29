@@ -1,0 +1,262 @@
+---
+/**
+ * Kill-chain stepper from the writeup's `chain` frontmatter.
+ * Desktop: a numbered case-file index (one row per phase, joined by a rail).
+ * Mobile: the same list becomes a compact horizontal scroll-snap strip.
+ * Steps link to their section when chain.ts can match one; otherwise plain.
+ */
+import type { ChainStep } from './chain';
+
+interface Props {
+  steps: ChainStep[];
+  /** slug per step, from matchChain() */
+  targets: (string | undefined)[];
+}
+const { steps, targets } = Astro.props;
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<section class="chain" aria-labelledby="chain-title" data-pagefind-ignore>
+  <div class="chain-head">
+    <h2 class="chain-title" id="chain-title">Kill chain</h2>
+    <p class="chain-count">{steps.length} phases<span class="chain-hint" aria-hidden="true"> · swipe</span></p>
+  </div>
+  <ol class="chain-steps" role="list">
+    {
+      steps.map((s, i) => {
+        const href = targets[i];
+        const last = i === steps.length - 1;
+        const inner = (
+          <>
+            <span class="n" aria-hidden="true">{pad(i + 1)}</span>
+            <span class="phase">
+              <span class="visually-hidden">Phase {i + 1}: </span>
+              {s.phase}
+            </span>
+            <span class="step-label">{s.label}</span>
+          </>
+        );
+        return (
+          <li class:list={['step', { 'step--final': last }]} data-step={i + 1}>
+            {href ? (
+              <a class="step-in step-link" href={`#${href}`}>
+                {inner}
+                <span class="go" aria-hidden="true" />
+              </a>
+            ) : (
+              <div class="step-in">{inner}</div>
+            )}
+          </li>
+        );
+      })
+    }
+  </ol>
+</section>
+
+<style>
+  .chain {
+    --rail: var(--line-strong);
+  }
+  .chain-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-bottom: var(--space-3);
+    border-bottom: var(--hairline);
+  }
+  .chain-title {
+    font-family: var(--ff-mono);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    font-stretch: normal;
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--accent-text);
+  }
+  .chain-count {
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .chain-steps {
+    position: relative;
+    margin: 0;
+  }
+
+  .step-in {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.25rem minmax(7rem, 11rem) minmax(0, 1fr) 1.25rem;
+    align-items: baseline;
+    gap: var(--space-4);
+    min-height: 2.75rem;
+    padding: 0.7rem 0.5rem 0.7rem 0;
+    border-bottom: var(--hairline);
+    color: var(--text);
+    text-decoration: none;
+  }
+  /* the rail joining the numbers */
+  .step-in::before {
+    content: '';
+    position: absolute;
+    left: 1.125rem;
+    top: 0;
+    bottom: 0;
+    border-left: 1px dashed var(--rail);
+    translate: -0.5px 0;
+  }
+  .step:first-child .step-in::before {
+    top: 1.2rem;
+  }
+  .step:last-child .step-in::before {
+    bottom: calc(100% - 1.2rem);
+  }
+  .n {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 1.5rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-pill);
+    background: var(--bg);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    font-weight: var(--fw-semibold);
+    letter-spacing: 0.04em;
+    color: var(--text-soft);
+    align-self: center;
+  }
+  .phase {
+    font-family: var(--ff-body);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-bold);
+    font-stretch: var(--wdth-condensed);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1.3;
+  }
+  .step-label {
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+    color: var(--text-soft);
+  }
+  .go {
+    align-self: center;
+    width: 1rem;
+    height: 0.75rem;
+    background: var(--text-muted);
+    mask: var(--arrow-mask) center / contain no-repeat;
+    transition:
+      translate var(--dur) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+  /* the last phase is the "owned" moment */
+  .step--final .n {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .step-link:focus-visible {
+    outline-offset: -2px;
+  }
+  @media (hover: hover) {
+    .step-link:hover {
+      background: var(--bg-raise);
+    }
+    .step-link:hover .phase {
+      color: var(--accent-text);
+    }
+    .step-link:hover .go {
+      background: var(--accent-text);
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .step-link:hover .go {
+      translate: 3px 0;
+    }
+  }
+  .chain-hint {
+    display: none;
+  }
+
+  /* ---- compact horizontal strip on small screens ---- */
+  @media (max-width: 47.99rem) {
+    .chain-hint {
+      display: inline;
+    }
+    .chain-head {
+      border-bottom: 0;
+      padding-bottom: var(--space-2);
+    }
+    .chain-steps {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: min(15.5rem, 78%);
+      gap: var(--space-2);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: 0;
+      padding-bottom: var(--space-3);
+      scrollbar-width: thin;
+    }
+    .step {
+      scroll-snap-align: start;
+      min-width: 0;
+    }
+    .step-in {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-rows: auto 1fr;
+      align-items: center;
+      gap: var(--space-2) var(--space-3);
+      height: 100%;
+      padding: var(--space-3) var(--space-4);
+      border: var(--hairline);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+    .step-in::before {
+      display: none;
+    }
+    .n {
+      width: 2rem;
+    }
+    .phase {
+      grid-column: 2 / -1;
+    }
+    .step-link .phase {
+      grid-column: 2;
+    }
+    .step-label {
+      grid-column: 1 / -1;
+      align-self: start;
+      font-size: 0.8125rem;
+    }
+    .go {
+      grid-row: 1;
+      grid-column: 3;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .step--final .n {
+      forced-color-adjust: none;
+      background: CanvasText;
+      color: Canvas;
+    }
+  }
+  @media print {
+    .chain-steps {
+      display: block;
+    }
+    .go,
+    .chain-hint {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,308 @@
+---
+/**
+ * End of post: "Case closed".
+ *   1. a compact band — author mini-card | share + corrections + tags
+ *   2. Next target (PrevNext) — the big retention card
+ *   3. Related — up to 3 posts by tag overlap (relatedPosts)
+ * Share links are plain anchors (no third-party scripts); "Copy link" is a
+ * button revealed by scripts/copy.ts.
+ */
+import { SITE } from '~site';
+import { withBase } from '@/lib/url';
+import { formatDate, isoDate, isResearch, postPath, readingTime, type AnyPost } from '@/lib/posts';
+import EyeIcon from '@/components/eye/EyeIcon.astro';
+import TagChip from '@/components/ui/TagChip.astro';
+import PrevNext from './PrevNext.astro';
+import Difficulty from './Difficulty.astro';
+
+interface Props {
+  post: AnyPost;
+  prev?: AnyPost;
+  next?: AnyPost;
+  related: AnyPost[];
+}
+const { post, prev, next, related } = Astro.props;
+const url = new URL(withBase(postPath(post)), Astro.site ?? SITE.url).href;
+const title = post.data.title;
+const enc = encodeURIComponent;
+const shareX = `https://x.com/intent/post?text=${enc(title)}&url=${enc(url)}&via=${enc(SITE.author.handle)}`;
+const shareIn = `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`;
+const fix = `mailto:${SITE.author.email}?subject=${enc(`Correction: ${title}`)}&body=${enc(`${url}\n\nWhat's wrong:\n`)}`;
+---
+
+<section class="closed" aria-labelledby="closed-title" data-pagefind-ignore>
+  <div class="closed-inner">
+    <header class="closed-head">
+      <p class="section-code section-code--rule"><span>§</span> End of file</p>
+      <h2 class="closed-title" id="closed-title">
+        Case closed<span class="accent-text">.</span>
+        <span class="voice">Still watching.</span>
+      </h2>
+    </header>
+
+    <div class="band">
+      <div class="author">
+        <span class="author-mark" aria-hidden="true"><EyeIcon size="1.6rem" /></span>
+        <div class="author-text">
+          <p class="author-by">Filed by</p>
+          <p class="author-name">
+            <a href={withBase('/about/')}>{SITE.author.name}</a>
+            <span class="mono handle">@{SITE.author.handle}</span>
+          </p>
+          <p class="author-bio">{SITE.author.bio}</p>
+          <p class="author-links">
+            <a class="arrow-link" href={withBase('/about/')}>whoami</a>
+            <a class="arrow-link" href={withBase('/rss.xml')}>RSS feed</a>
+          </p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <div class="share">
+          <p class="band-label" id="share-label">Pass it on</p>
+          <ul class="share-list" role="list" aria-labelledby="share-label">
+            <li>
+              <a class="btn btn--ghost btn--sm" href={shareX} rel="noopener noreferrer" target="_blank">
+                Share on X<span class="visually-hidden"> (opens in a new tab)</span>
+              </a>
+            </li>
+            <li>
+              <a class="btn btn--ghost btn--sm" href={shareIn} rel="noopener noreferrer" target="_blank">
+                Share on LinkedIn<span class="visually-hidden"> (opens in a new tab)</span>
+              </a>
+            </li>
+            <li>
+              <button type="button" class="btn btn--ghost btn--sm" data-copy={url} data-copy-done="Link copied" hidden>
+                Copy link
+              </button>
+            </li>
+          </ul>
+        </div>
+        <p class="fix">
+          Found an error? <a href={fix}>Email a correction</a>.
+        </p>
+        {
+          post.data.tags.length > 0 && (
+            <div class="filed">
+              <p class="band-label">Filed under</p>
+              <div class="chips">
+                {post.data.tags.map((t) => (
+                  <TagChip tag={t} size="sm" />
+                ))}
+              </div>
+            </div>
+          )
+        }
+      </div>
+    </div>
+
+    <PrevNext prev={prev} next={next} />
+
+    {
+      related.length > 0 && (
+        <section class="related" aria-labelledby="related-title">
+          <h2 class="band-label related-title" id="related-title">
+            Related case files
+          </h2>
+          <ul class="related-grid" role="list">
+            {related.map((r) => (
+              <li class="card card--link rel">
+                <p class="rel-meta">
+                  <span>{isResearch(r) ? 'Research' : r.data.platform}</span>
+                  <time datetime={isoDate(r.data.date)}>{formatDate(r.data.date)}</time>
+                </p>
+                <h3 class="card-title rel-title">
+                  <a class="stretched" href={withBase(postPath(r))}>
+                    {r.data.title}
+                  </a>
+                </h3>
+                <p class="rel-foot">
+                  {!isResearch(r) && <Difficulty value={r.data.difficulty} size="sm" />}
+                  <span>{readingTime(r)} min</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .closed {
+    border-top: var(--hairline);
+    background: var(--bg-raise);
+    padding-block: clamp(3rem, 2rem + 4vw, 6rem);
+  }
+  .closed-inner {
+    width: min(100% - 2 * var(--gutter), 72rem);
+    margin-inline: auto;
+    display: grid;
+    gap: clamp(2.5rem, 1.5rem + 3vw, 4rem);
+  }
+  .closed-head {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .closed-title {
+    font-family: var(--ff-display);
+    font-size: var(--fs-3xl);
+    font-weight: var(--fw-black);
+    font-stretch: var(--wdth-wide);
+    letter-spacing: var(--tracking-display);
+    line-height: 0.95;
+  }
+  .closed-title .voice {
+    display: inline-block;
+    margin-left: 0.15em;
+    font-size: 0.55em;
+    color: var(--text-muted);
+  }
+
+  .band {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+  @media (min-width: 52rem) {
+    .band {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: var(--space-8);
+    }
+  }
+  .band-label {
+    margin-bottom: var(--space-3);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    font-weight: var(--fw-medium);
+    font-stretch: normal;
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .author {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding: var(--space-5);
+    border: var(--hairline);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  .author-mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    color: var(--accent-text);
+  }
+  .author-text {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .author-by {
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .author-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.6rem;
+    font-family: var(--ff-display);
+    font-size: var(--fs-lg);
+    font-weight: var(--fw-bold);
+    font-stretch: var(--wdth-wide);
+    letter-spacing: var(--tracking-tight);
+  }
+  .author-name a {
+    text-decoration: none;
+  }
+  @media (hover: hover) {
+    .author-name a:hover {
+      color: var(--accent-text);
+    }
+  }
+  .handle {
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-regular);
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+  }
+  .author-bio {
+    margin-top: var(--space-1);
+    font-size: var(--fs-sm);
+    line-height: 1.55;
+    color: var(--text-soft);
+  }
+  .author-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-5);
+  }
+
+  .actions {
+    display: grid;
+    gap: var(--space-5);
+    align-content: start;
+  }
+  .share-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .fix {
+    font-size: var(--fs-sm);
+    color: var(--text-soft);
+  }
+  .fix a {
+    color: var(--text);
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 1.5px;
+  }
+
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: var(--grid-gap);
+  }
+  .rel {
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+  }
+  .rel-meta,
+  .rel-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .rel-foot {
+    justify-content: flex-start;
+  }
+  .rel-title {
+    font-size: var(--fs-md);
+  }
+
+  @media print {
+    .closed {
+      display: none;
+    }
+  }
+</style>
