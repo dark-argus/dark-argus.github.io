@@ -1,0 +1,322 @@
+---
+/**
+ * /privacy/ — Privacy policy (GDPR / UK GDPR Art. 13, India DPDP Act 2023,
+ * CCPA/CPRA, ePrivacy/PECR). Plain language; every claim here must stay true
+ * of the code. If you add analytics, embeds, a form, comments, a newsletter
+ * or any third-party request, this page has to change first.
+ */
+import LegalPage, { type TocEntry } from '@/components/legal/LegalPage.astro';
+import { SITE } from '~site';
+import { withBase } from '@/lib/url';
+
+/** Bump whenever the substance of this page changes. */
+const UPDATED = '2026-11-29';
+/** How long correspondence is kept after the conversation ends (owner's choice). */
+const EMAIL_RETENTION = '24 months';
+
+const email = SITE.author.email;
+const mailto = `mailto:${email}?subject=${encodeURIComponent('Privacy request')}`;
+
+const toc: TocEntry[] = [
+  { id: 'short-version', label: 'The short version' },
+  { id: 'who', label: 'Who is responsible' },
+  { id: 'not-collected', label: 'What this site does not do' },
+  { id: 'hosting', label: 'Hosting & server logs' },
+  { id: 'on-device', label: 'Stored on your device' },
+  { id: 'email', label: 'If you email me' },
+  { id: 'sharing', label: 'Sharing, selling & transfers' },
+  { id: 'rights', label: 'Your rights (GDPR / UK GDPR)' },
+  { id: 'india', label: 'India — DPDP Act 2023' },
+  { id: 'california', label: 'California & other US states' },
+  { id: 'cookies', label: 'Cookies & the missing banner' },
+  { id: 'children', label: 'Children' },
+  { id: 'links', label: 'Links to other sites' },
+  { id: 'security', label: 'Security' },
+  { id: 'changes', label: 'Changes to this policy' },
+  { id: 'contact', label: 'Contact' },
+];
+---
+
+<LegalPage
+  title="Privacy"
+  description={`How ${SITE.title} handles personal data: no cookies, no analytics, no trackers. What the host logs, what happens if you email, and your rights under GDPR, UK GDPR, India's DPDP Act and CCPA.`}
+  eyebrow="§ Legal · Privacy policy"
+  lede="This site doesn't watch you. Here's exactly what that means, and the few places personal data does show up."
+  updated={UPDATED}
+  path="/privacy/"
+  toc={toc}
+>
+  <h2 id="short-version">The short version</h2>
+  <div class="tldr">
+    <ul>
+      <li><strong>No cookies, no analytics, no ads, no trackers, no fingerprinting.</strong></li>
+      <li>
+        <strong>No third-party requests.</strong> Fonts, images, scripts and the search index are all served from this
+        site. A strict Content Security Policy blocks anything else.
+      </li>
+      <li>
+        <strong>The host sees your IP address.</strong> The site runs on GitHub Pages, and GitHub logs visitor IP
+        addresses for security. I don't get those logs.
+      </li>
+      <li>
+        <strong>Your theme choice stays in your browser.</strong> If you pick dark or light, that one word is saved in
+        your browser's local storage and never sent anywhere.
+      </li>
+      <li>
+        <strong>If you email me, I get what you send.</strong> I use it to reply, and nothing else.
+      </li>
+      <li><strong>I don't sell or share personal information.</strong> Not with anyone, for any reason.</li>
+    </ul>
+  </div>
+
+  <h2 id="who">Who is responsible</h2>
+  <p>
+    This is a personal website run by <strong>{SITE.author.name}</strong> (<code>@{SITE.author.handle}</code>), an
+    individual based in {SITE.author.location}. For data protection law, I'm the <em>controller</em> of any personal
+    data I handle through this site, which is really only email.
+  </p>
+  <p>
+    Contact for anything privacy-related: <a href={mailto}>{email}</a>. I'm a single person, not a company, so there's
+    no separate data protection officer. Privacy questions come straight to me.
+  </p>
+
+  <h2 id="not-collected">What this site does not do</h2>
+  <p>This site is a set of static files. There's no application server, database, account system or comment section. Specifically, it does <strong>not</strong>:</p>
+  <ul>
+    <li>set cookies (first-party or third-party);</li>
+    <li>run analytics, heatmaps, session recording, A/B testing or error-reporting services;</li>
+    <li>show ads or use advertising or social-media pixels;</li>
+    <li>embed third-party content (no YouTube, no social widgets, no comment systems);</li>
+    <li>load anything from a third-party CDN. Fonts are self-hosted;</li>
+    <li>have contact forms, newsletter sign-ups or user accounts;</li>
+    <li>make automated decisions or build profiles about you.</li>
+  </ul>
+  <p>
+    These aren't just promises. The site sends a Content Security Policy that tells your browser to refuse scripts,
+    fonts, images and connections from any other origin.
+  </p>
+
+  <h2 id="hosting">Hosting &amp; server logs</h2>
+  <p>
+    The site is hosted on <strong>GitHub Pages</strong>, run by GitHub, Inc. (USA). Like every web server, GitHub
+    receives the technical details of each request your browser makes: your IP address, the page requested, the time,
+    your browser's user-agent string and the referring page. According to GitHub,
+    <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection" rel="noopener noreferrer">visitor IP addresses are logged and stored for security purposes</a>,
+    whether or not you have a GitHub account.
+  </p>
+  <ul>
+    <li>
+      <strong>I don't have access to these logs.</strong> GitHub Pages doesn't give site owners visitor logs or
+      analytics, and I haven't added any.
+    </li>
+    <li>
+      GitHub handles that data under the
+      <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener noreferrer">GitHub General Privacy Statement</a>,
+      which covers retention, international transfers and how to exercise your rights with GitHub directly.
+    </li>
+    <li>
+      <strong>Why it's lawful:</strong> a website can't be delivered without these requests. Hosting it with a
+      reputable provider that logs for security is in my legitimate interest, and in yours: keeping the site
+      available and safe (GDPR Art. 6(1)(f)).
+    </li>
+  </ul>
+  <p>
+    The same applies to RSS feeds and the sitemap. When your feed reader checks <code>/rss.xml</code>, that's an
+    ordinary request to GitHub's servers.
+  </p>
+
+  <h2 id="on-device">Stored on your device</h2>
+  <h3 id="theme">Theme preference</h3>
+  <p>
+    When you press the theme toggle, the site saves your choice in your browser's <code>localStorage</code> under the
+    key <code>theme</code>, as a single word naming the dark or light theme. It's read back on your next visit so the
+    page doesn't flash the wrong colours. It contains nothing about you, it's never sent to any server, and it has no
+    expiry date. To remove it, clear this site's data in your browser settings. If you never press the toggle, nothing
+    is stored and the site follows your operating system's light/dark setting.
+  </p>
+  <h3 id="search">Search</h3>
+  <p>
+    Search uses <a href="https://pagefind.app/" rel="noopener noreferrer">Pagefind</a>, which runs entirely
+    <strong>inside your browser</strong>. Your browser downloads pieces of a pre-built index from this site, and the
+    matching happens locally, so your queries aren't sent to a search server. One caveat: if you open or share a
+    link like <code>/search/?q=kerberos</code>, that full address, query included, is requested from the host like any
+    other page, and stays in your browser history.
+  </p>
+
+  <h2 id="email">If you email me</h2>
+  <p>
+    The only way to contact me through this site is email, at <a href={`mailto:${email}`}>{email}</a>. If you write, I
+    receive your email address, any name you use, your message, any attachments, and the usual email metadata (such
+    as the time sent).
+  </p>
+  <dl>
+    <dt>Why</dt>
+    <dd>
+      To read and answer your message. That covers questions, corrections, takedown requests, privacy requests and
+      vulnerability reports. I don't add anyone to a mailing list, and I don't use your message for marketing or
+      profiling.
+    </dd>
+    <dt>Lawful basis</dt>
+    <dd>
+      Legitimate interests (GDPR Art. 6(1)(f)). You chose to write, and replying is what you'd reasonably expect. Where
+      your message is a request to exercise your rights, I also process it to meet that legal obligation (Art.
+      6(1)(c)). Under India's DPDP Act, this is information you've voluntarily provided for a specific purpose
+      (s. 7(a)).
+    </dd>
+    <dt>Provider</dt>
+    <dd>
+      My mailbox is hosted by Proton AG in Switzerland, a country the EU and UK treat as having adequate data protection.
+      See <a href="https://proton.me/legal/privacy" rel="noopener noreferrer">Proton's privacy policy</a>.
+    </dd>
+    <dt>How long</dt>
+    <dd>
+      As long as the conversation is active, then up to <strong>{EMAIL_RETENTION}</strong> after the last message, after
+      which I delete it. Exceptions: I keep it longer if you ask me to (for example, a disclosure still in progress), or
+      if it's needed to establish or defend a legal claim. You can ask me to delete your emails sooner at any time.
+    </dd>
+    <dt>Who else sees it</dt>
+    <dd>
+      Nobody, unless you ask me to forward something (for example, to a vendor about a vulnerability you found), or
+      the law requires it.
+    </dd>
+  </dl>
+  <p>
+    Please don't send passwords, credentials, live exploit data against systems you don't own, or other people's
+    personal data. If a report needs something sensitive, email first and we'll agree how to share it safely.
+  </p>
+
+  <h2 id="sharing">Sharing, selling &amp; transfers</h2>
+  <ul>
+    <li><strong>I don't sell personal information</strong>, and I don't share it for cross-context behavioural advertising.</li>
+    <li>I don't give or rent personal information to data brokers, advertisers or AI-training datasets.</li>
+    <li>
+      <strong>International transfers.</strong> I'm in India, the host (GitHub) is in the United States, and my email
+      provider (Proton) is in Switzerland. Any personal data involved is therefore processed outside your country.
+      GitHub describes the safeguards it relies on for transfers out of the EU/UK (such as the EU–US Data Privacy
+      Framework and Standard Contractual Clauses) in its privacy statement.
+    </li>
+  </ul>
+
+  <h2 id="rights">Your rights (GDPR / UK GDPR)</h2>
+  <p>
+    I'm not established in the EU or UK and I don't track or profile anyone, so the GDPR and UK GDPR may not formally
+    apply to this site. I follow them anyway. If you're in the EU, EEA or UK, you have the right to:
+  </p>
+  <ul>
+    <li><strong>access</strong> the personal data I hold about you and get a copy;</li>
+    <li><strong>rectify</strong> it if it's wrong or incomplete;</li>
+    <li><strong>erase</strong> it ("right to be forgotten");</li>
+    <li><strong>restrict</strong> how I use it;</li>
+    <li>
+      <strong>object</strong> to processing based on legitimate interests. In practice, that means asking me to stop
+      and delete your emails;
+    </li>
+    <li><strong>data portability</strong>, where it applies;</li>
+    <li>
+      <strong>complain to a supervisory authority</strong>, especially in the country where you live or work. In the
+      UK that's the <a href="https://ico.org.uk/make-a-complaint/" rel="noopener noreferrer">ICO</a>. In the EU/EEA,
+      see the <a href="https://www.edpb.europa.eu/about-edpb/about-edpb/members_en" rel="noopener noreferrer">list of national authorities</a>.
+      I'd appreciate the chance to fix things first, but you don't have to ask me before complaining.
+    </li>
+  </ul>
+  <p>
+    To use any of these rights, email <a href={mailto}>{email}</a>. It's free. I'll reply within <strong>one month</strong>.
+    If you write from the same address you originally used, that's usually all the identity check I need. For data
+    held by GitHub (server logs), contact GitHub directly. I can't access or delete it.
+  </p>
+
+  <h2 id="india">India — Digital Personal Data Protection Act, 2023</h2>
+  <p>
+    I'm based in India and aim to meet the DPDP Act and its Rules as they come into force. As a <em>data principal</em>,
+    you have the right to:
+  </p>
+  <ul>
+    <li>get a summary of the personal data I process about you and what I do with it (s. 11);</li>
+    <li>have it corrected, completed, updated or erased (s. 12);</li>
+    <li>have a grievance addressed (s. 13);</li>
+    <li>nominate someone to exercise your rights if you die or become incapacitated (s. 14).</li>
+  </ul>
+  <p>
+    <strong>Grievance contact:</strong> {SITE.author.name}, <a href={mailto}>{email}</a>. I aim to resolve grievances
+    within 30 days. If you're not satisfied with my response, you can complain to the
+    <strong>Data Protection Board of India</strong>.
+  </p>
+
+  <h2 id="california">California &amp; other US states</h2>
+  <p>
+    This personal site doesn't meet the thresholds of the California Consumer Privacy Act (as amended by the CPRA) or
+    similar state laws, but to be clear:
+  </p>
+  <ul>
+    <li><strong>I do not sell or share personal information</strong>, as those laws define it, and haven't in the past 12 months.</li>
+    <li>I don't use or disclose sensitive personal information.</li>
+    <li>
+      There's nothing to opt out of, so Global Privacy Control and "Do Not Track" signals are respected automatically:
+      nothing changes because nothing is tracked.
+    </li>
+    <li>
+      You can still ask what I hold about you (realistically, your emails), or ask me to correct or delete it, by
+      emailing me. Nobody gets treated differently for asking.
+    </li>
+  </ul>
+
+  <h2 id="cookies">Cookies &amp; the missing banner</h2>
+  <p>
+    You won't see a cookie banner because there's nothing to consent to. The site sets no cookies. The only thing it
+    ever stores on your device is the theme preference described above. It's saved only when you click the toggle,
+    exists only to provide the feature you asked for, and never leaves your browser. Under the EU ePrivacy Directive
+    (Art. 5(3)) and the UK's PECR (reg. 6), storage that's <em>strictly necessary</em> for a service you've explicitly
+    requested doesn't require consent.
+  </p>
+
+  <h2 id="children">Children</h2>
+  <p>
+    This site is written for adults and security professionals and isn't aimed at children. I don't knowingly collect
+    personal data from children. If you're under 18 (India) or under the age of digital consent where you live,
+    please don't send me personal details without a parent or guardian involved. If you think a child has sent me
+    personal data, tell me and I'll delete it.
+  </p>
+
+  <h2 id="links">Links to other sites</h2>
+  <p>
+    Posts and the footer link to other sites. These include my profiles on
+    {SITE.socials.map((s, i) => (
+      <>
+        {i > 0 && (i === SITE.socials.length - 1 ? ', and ' : ', ')}
+        <a href={s.href} rel="noopener noreferrer">{s.label}</a>
+      </>
+    ))}, as well as the National Vulnerability Database, CTF and training platforms, and tool documentation. Those
+    sites have their own privacy policies and may use cookies and tracking. I don't control them, and this policy
+    doesn't cover them.
+  </p>
+  <p>
+    When you follow a link out, this site's referrer policy (<code>strict-origin-when-cross-origin</code>) means the
+    other site learns, at most, that you came from <code>{new URL(SITE.url).host}</code>. It doesn't learn which page.
+  </p>
+
+  <h2 id="security">Security</h2>
+  <ul>
+    <li>The site is served only over HTTPS. Plain HTTP requests are redirected.</li>
+    <li>A strict Content Security Policy blocks third-party and inline scripts.</li>
+    <li>There's no server-side code or database on this site that could leak visitor data, because none is collected.</li>
+    <li>Email is stored with Proton, which encrypts mailbox contents at rest.</li>
+  </ul>
+  <p>
+    Found a security problem with the site? See the
+    <a href={withBase('/legal/#disclosure')}>responsible disclosure section</a> or
+    <a href={withBase('/.well-known/security.txt')}><code>/.well-known/security.txt</code></a>.
+  </p>
+
+  <h2 id="changes">Changes to this policy</h2>
+  <p>
+    If what the site does changes (for example, if I ever add something that processes visitor data), this page will
+    change <em>before</em> the feature goes live. The "Last updated" date at the top always shows the current version.
+    If a change is significant, I'll summarise it here.
+  </p>
+
+  <h2 id="contact">Contact</h2>
+  <p>
+    Questions, requests or complaints: <a href={mailto}>{email}</a>. This policy explains how this site handles
+    personal data. It isn't legal advice, and it isn't a contract.
+  </p>
+</LegalPage>

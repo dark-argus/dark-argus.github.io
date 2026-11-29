@@ -1,97 +1,188 @@
 ---
 /**
- * JSON-LD structured data for posts (writeups + research).
+ * JSON-LD structured data (schema.org @graph). One component, three modes:
  *
- * Emits a schema.org @graph with:
- *   - TechArticle      → rich-result eligibility, author/date/keywords
- *   - BreadcrumbList    → breadcrumb trail in SERPs (Home › Writeups › …)
- *   - Person (author)   → entity/sameAs linking to the author's socials
+ *   Post pages (PostLayout):
+ *     <StructuredData slot="head" post={post} />
+ *       → TechArticle + BreadcrumbList + WebSite + Person
  *
- * JSON-LD is a *data* block, not an executable script, so it is NOT subject
- * to the `script-src 'self'` CSP (browsers never execute type=ld+json).
- * It must be `is:inline` so Astro leaves it verbatim in the head.
+ *   Homepage:
+ *     <StructuredData slot="head" site />
+ *       → WebSite (with SearchAction → /search/?q=) + Person + WebPage
+ *
+ *   Listing / static pages (writeups index, tags, about, privacy, …):
+ *     <StructuredData slot="head" page={{ name: 'Writeups', type: 'CollectionPage' }}
+ *       breadcrumbs={[{ name: 'Writeups', path: '/writeups/' }]} />
+ *       → WebPage/CollectionPage + BreadcrumbList + WebSite + Person
+ *
+ * Every mode references the same stable @ids (`<origin>/#website`, `#person`)
+ * so search engines merge the entities across pages.
+ *
+ * JSON-LD is a data block, never executed, so it's allowed under the strict
+ * `script-src 'self'` CSP. `<` is escaped so no string can close the tag early.
  */
 import { SITE } from '~site';
 import { withBase } from '@/lib/url';
 import { isResearch, type AnyPost } from '@/lib/posts';
 
-interface Props {
-  post: AnyPost;
+export interface Crumb {
+  name: string;
+  /** Base-relative path, e.g. "/writeups/". */
+  path: string;
 }
-const { post } = Astro.props as Props;
-const { data } = post;
 
-const site = Astro.site ?? new URL('https://dark-argus.github.io');
-const abs = (path: string) => new URL(withBase(path), site).toString();
+export interface StructuredDataProps {
+  /** Emit article data for this post. */
+  post?: AnyPost;
+  /** Homepage mode: WebSite + Person + home WebPage. */
+  site?: boolean;
+  /** Non-post pages: describe the page itself. */
+  page?: {
+    name: string;
+    description?: string;
+    type?: 'WebPage' | 'CollectionPage' | 'AboutPage' | 'ContactPage' | 'SearchResultsPage';
+  };
+  /** Breadcrumb trail after "Home" (Home is prepended). Ignored for posts (built automatically). */
+  breadcrumbs?: Crumb[];
+}
 
-const canonical = new URL(Astro.url.pathname, site).toString();
-const imageUrl = abs(`/og/${post.collection}/${post.id}.png`);
-const research = isResearch(post);
-const sectionLabel = research ? 'Research' : 'Writeups';
-const sectionPath = research ? '/research/' : '/writeups/';
+const { post, site: siteMode = false, page, breadcrumbs = [] } = Astro.props as StructuredDataProps;
 
-const published = data.date.toISOString();
-const modified = (data.updated ?? data.date).toISOString();
+const origin = Astro.site ?? new URL('https://dark-argus.github.io');
+const abs = (path: string) => new URL(withBase(path), origin).toString();
+const canonical = new URL(Astro.url.pathname, origin).toString();
+const homeUrl = abs('/');
 
-// Google truncates headlines ~110 chars; keep the full title but cap the field.
-const headline = data.title.length > 110 ? `${data.title.slice(0, 107)}…` : data.title;
-
-const authorUrl = abs('/about/');
-const sameAs = SITE.socials.map((s) => s.href);
-
-// Keywords: the post's own tags, plus the platform and the search intents
-// people actually type ("<platform> writeup / walkthrough").
-const platform = !research && 'platform' in data ? (data as { platform: string }).platform : undefined;
-const keywordSet = [
-  ...data.tags,
-  ...(platform ? [platform, `${platform} writeup`, `${platform} walkthrough`] : []),
-  'writeup',
-  'walkthrough',
-];
-const keywords = [...new Set(keywordSet)].join(', ');
-
-const author = {
-  '@type': 'Person',
-  '@id': `${site.origin}/#person`,
-  name: SITE.author.name,
-  alternateName: SITE.author.handle,
-  url: authorUrl,
-  sameAs,
+const ids = {
+  website: `${homeUrl}#website`,
+  person: `${homeUrl}#person`,
+  page: `${canonical}#webpage`,
+  breadcrumb: `${canonical}#breadcrumb`,
+  article: `${canonical}#article`,
 };
 
-const graph: Record<string, unknown>[] = [
-  {
+// ── shared entities ───────────────────────────────────────────────
+const person = {
+  '@type': 'Person',
+  '@id': ids.person,
+  name: SITE.author.name,
+  alternateName: [SITE.author.handle, SITE.title],
+  url: abs('/about/'),
+  description: SITE.author.bio,
+  jobTitle: 'Offensive security researcher',
+  homeLocation: { '@type': 'Country', name: SITE.author.location },
+  knowsAbout: ['Offensive security', 'Penetration testing', 'Active Directory security', 'Web application security', 'Capture the Flag (CTF)'],
+  sameAs: SITE.socials.map((s) => s.href),
+};
+
+const website = {
+  '@type': 'WebSite',
+  '@id': ids.website,
+  url: homeUrl,
+  name: SITE.title,
+  description: SITE.description,
+  inLanguage: SITE.locale,
+  publisher: { '@id': ids.person },
+  author: { '@id': ids.person },
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: { '@type': 'EntryPoint', urlTemplate: `${abs('/search/')}?q={search_term_string}` },
+    'query-input': 'required name=search_term_string',
+  },
+};
+
+const crumbList = (trail: { name: string; url: string }[]) => ({
+  '@type': 'BreadcrumbList',
+  '@id': ids.breadcrumb,
+  itemListElement: trail.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: c.url })),
+});
+
+const graph: Record<string, unknown>[] = [];
+
+if (post) {
+  // ── post mode ───────────────────────────────────────────────────
+  const { data } = post;
+  const research = isResearch(post);
+  const sectionLabel = research ? 'Research' : 'Writeups';
+  const sectionPath = research ? '/research/' : '/writeups/';
+  const published = data.date.toISOString();
+  const modified = (data.updated ?? data.date).toISOString();
+  // Google truncates headlines ~110 chars; keep the full title in `name`.
+  const headline = data.title.length > 110 ? `${data.title.slice(0, 109)}…` : data.title;
+  const platform = !research && 'platform' in data ? (data as { platform: string }).platform : undefined;
+  const difficulty = !research && 'difficulty' in data ? (data as { difficulty: string }).difficulty : undefined;
+
+  const keywords = [
+    ...new Set([...data.tags, ...(platform ? [platform, `${platform} writeup`, `${platform} walkthrough`] : []), research ? 'security research' : 'writeup']),
+  ];
+
+  // Words in the Markdown body (prose + code), minus image/link syntax noise.
+  const body = (post.body ?? '').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\]\([^)]*\)/g, ']');
+  const wordCount = (body.match(/[\p{L}\p{N}][\p{L}\p{N}'’_-]*/gu) ?? []).length;
+
+  graph.push({
     '@type': 'TechArticle',
-    '@id': `${canonical}#article`,
+    '@id': ids.article,
     headline,
     name: data.title,
     description: data.summary,
-    image: [imageUrl],
+    url: canonical,
+    image: { '@type': 'ImageObject', url: abs(`/og/${post.collection}/${post.id}.png`), width: 1200, height: 630 },
     datePublished: published,
     dateModified: modified,
     inLanguage: SITE.locale,
-    author,
-    publisher: author,
-    mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+    author: { '@id': ids.person },
+    publisher: { '@id': ids.person },
+    isPartOf: { '@id': ids.website },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': canonical, breadcrumb: { '@id': ids.breadcrumb } },
     articleSection: sectionLabel,
-    keywords,
-    ...(data.cve && data.cve.length
-      ? { about: data.cve.map((id: string) => ({ '@type': 'Thing', name: id, identifier: id })) }
-      : {}),
-  },
-  {
-    '@type': 'BreadcrumbList',
-    '@id': `${canonical}#breadcrumb`,
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: abs('/') },
-      { '@type': 'ListItem', position: 2, name: sectionLabel, item: abs(sectionPath) },
-      { '@type': 'ListItem', position: 3, name: data.title, item: canonical },
-    ],
-  },
-  author,
-];
+    keywords: keywords.join(', '),
+    wordCount,
+    isAccessibleForFree: true,
+    ...(difficulty ? { proficiencyLevel: difficulty === 'easy' ? 'Beginner' : 'Expert' } : {}),
+    ...(data.cve?.length ? { about: data.cve.map((id) => ({ '@type': 'Thing', name: id, identifier: id, sameAs: `https://nvd.nist.gov/vuln/detail/${id}` })) } : {}),
+  });
+  graph.push(
+    crumbList([
+      { name: 'Home', url: homeUrl },
+      { name: sectionLabel, url: abs(sectionPath) },
+      { name: data.title, url: canonical },
+    ]),
+  );
+} else if (siteMode) {
+  // ── homepage mode ───────────────────────────────────────────────
+  graph.push({
+    '@type': 'WebPage',
+    '@id': ids.page,
+    url: canonical,
+    name: `${SITE.title} — security research & CTF writeups`,
+    description: SITE.description,
+    inLanguage: SITE.locale,
+    isPartOf: { '@id': ids.website },
+    about: { '@id': ids.person },
+  });
+} else if (page) {
+  // ── listing / static page mode ──────────────────────────────────
+  const trail = [{ name: 'Home', url: homeUrl }, ...breadcrumbs.map((c) => ({ name: c.name, url: abs(c.path) }))];
+  graph.push({
+    '@type': page.type ?? 'WebPage',
+    '@id': ids.page,
+    url: canonical,
+    name: page.name,
+    ...(page.description ? { description: page.description } : {}),
+    inLanguage: SITE.locale,
+    isPartOf: { '@id': ids.website },
+    ...(trail.length > 1 ? { breadcrumb: { '@id': ids.breadcrumb } } : {}),
+  });
+  if (trail.length > 1) graph.push(crumbList(trail));
+}
 
-const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph });
+graph.push(website, person);
+
+const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
+  .replaceAll('<', '\\u003c')
+  .replaceAll(' ', '\\u2028')
+  .replaceAll(' ', '\\u2029');
 ---
 
 <script type="application/ld+json" is:inline set:html={jsonLd} />

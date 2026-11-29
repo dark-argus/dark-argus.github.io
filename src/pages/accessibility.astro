@@ -1,0 +1,148 @@
+---
+/**
+ * /accessibility/ — Accessibility statement (WCAG 2.2 AA target).
+ * Keep "Known limitations" honest: update it when posts or components change.
+ */
+import LegalPage, { type TocEntry } from '@/components/legal/LegalPage.astro';
+import { SITE } from '~site';
+import { withBase } from '@/lib/url';
+
+/** Bump whenever the substance of this page changes. */
+const UPDATED = '2026-11-29';
+
+const email = SITE.author.email;
+const mailto = `mailto:${email}?subject=${encodeURIComponent('Accessibility feedback')}`;
+
+const toc: TocEntry[] = [
+  { id: 'commitment', label: 'Commitment' },
+  { id: 'status', label: 'Conformance status' },
+  { id: 'measures', label: 'What the site does' },
+  { id: 'limitations', label: 'Known limitations' },
+  { id: 'compatibility', label: 'Compatibility' },
+  { id: 'assessment', label: 'How this was assessed' },
+  { id: 'feedback', label: 'Feedback & contact' },
+];
+---
+
+<LegalPage
+  title="Accessibility"
+  description={`Accessibility statement for ${SITE.title}: targeting WCAG 2.2 level AA. What's in place, known limitations and how to report a barrier.`}
+  eyebrow="§ Legal · Accessibility statement"
+  lede="Writeups are for everyone who wants to learn, whether you read with a screen reader, a keyboard, a magnifier or a phone on a train."
+  updated={UPDATED}
+  path="/accessibility/"
+  toc={toc}
+>
+  <h2 id="commitment">Commitment</h2>
+  <p>
+    I want {SITE.title} to be usable by as many people as possible. The target is the
+    <a href="https://www.w3.org/TR/WCAG22/" rel="noopener noreferrer">Web Content Accessibility Guidelines (WCAG) 2.2</a>,
+    level <strong>AA</strong>. Accessibility is a build requirement for the site, not a bolt-on: new components aren't
+    merged unless they meet it.
+  </p>
+
+  <h2 id="status">Conformance status</h2>
+  <p>
+    <strong>Partially conformant</strong> with WCAG 2.2 AA. Most of the site meets the standard, but some content
+    doesn't fully yet. The gaps are listed under <a href="#limitations">known limitations</a>. This is a
+    self-assessment by a one-person team, not a formal third-party audit.
+  </p>
+
+  <h2 id="measures">What the site does</h2>
+  <h3 id="structure">Structure &amp; navigation</h3>
+  <ul>
+    <li>Semantic HTML with landmarks (header, navigation, main, footer) and one logical heading outline per page.</li>
+    <li>A "Skip to content" link is the first thing you reach with the keyboard.</li>
+    <li>Long posts have a table of contents, and every heading can be linked to directly.</li>
+    <li>Everything works with a keyboard alone, with a clearly visible focus ring.</li>
+    <li>Search opens with <kbd>/</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>K</kbd>, and also has its own page at <a href={withBase('/search/')}>/search/</a>.</li>
+    <li>The page language is declared, so screen readers use the right pronunciation.</li>
+  </ul>
+  <h3 id="visual">Visual design</h3>
+  <ul>
+    <li>
+      Text and interface colours are checked against WCAG AA contrast ratios in both themes (4.5:1 for body text, 3:1
+      for large text and UI parts). The check uses a script rather than eyeballing.
+    </li>
+    <li>
+      Dark and light themes are available. The site follows your operating system setting until you choose one, and
+      it supports Windows High Contrast / <code>forced-colors</code> mode.
+    </li>
+    <li>
+      Colour is never the only way information is shown. Difficulty and category labels always include their text,
+      not only a coloured dot.
+    </li>
+    <li>Text can be resized to 200% and the layout reflows down to 320&nbsp;px wide with no sideways scrolling of the page.</li>
+    <li>Touch targets are at least 44 × 44&nbsp;px.</li>
+  </ul>
+  <h3 id="motion">Motion</h3>
+  <ul>
+    <li>
+      If your system asks for reduced motion (<code>prefers-reduced-motion</code>), animations, the typing terminal and
+      page transitions are turned off, and content shows in its final state.
+    </li>
+    <li>Nothing flashes, and no content is hidden behind an animation or JavaScript.</li>
+  </ul>
+  <h3 id="content">Content</h3>
+  <ul>
+    <li>Images have text alternatives. Purely decorative graphics are hidden from assistive technology.</li>
+    <li>
+      Commands and output that matter in a writeup are given as real, copyable text in code blocks, not only inside
+      screenshots.
+    </li>
+    <li>Code blocks have a copy button that's reachable by keyboard.</li>
+    <li>The site works without JavaScript, except for search and the theme toggle.</li>
+    <li>There are no third-party embeds, pop-ups or auto-playing media.</li>
+  </ul>
+
+  <h2 id="limitations">Known limitations</h2>
+  <ul>
+    <li>
+      <strong>Terminal screenshots.</strong> Many writeups include screenshots of terminal output and tools. The key
+      commands and results are also given as text in code blocks, but a screenshot may show extra detail (full tool
+      output, GUI views) that isn't fully transcribed.
+    </li>
+    <li>
+      <strong>Image descriptions in older posts.</strong> Some older posts, such as the MartiniAD writeup, still use
+      generic alternative text for their screenshots (the original file name). I'm replacing these with real
+      descriptions.
+    </li>
+    <li>
+      <strong>Code blocks.</strong> Long lines of code and tool output scroll sideways inside their block rather than
+      wrapping, so the text stays accurate. Syntax-highlighting colours are decorative and carry no meaning on their
+      own.
+    </li>
+    <li>
+      <strong>Search needs JavaScript.</strong> Without it, every post is still reachable from the writeups, research
+      and tag listings.
+    </li>
+  </ul>
+  <p>If you hit a barrier that isn't listed here, please tell me. That's how this list gets shorter.</p>
+
+  <h2 id="compatibility">Compatibility</h2>
+  <p>
+    The site is built to work with the last two versions of Chrome, Edge, Firefox and Safari, iOS Safari 16+ and
+    Samsung Internet. It's designed to work with the screen readers and magnifiers built into those platforms
+    (NVDA/JAWS with Chrome, Edge or Firefox, VoiceOver with Safari, and TalkBack with Chrome). It relies on HTML, CSS
+    and WAI-ARIA. JavaScript only adds enhancements.
+  </p>
+
+  <h2 id="assessment">How this was assessed</h2>
+  <p>
+    This statement is based on a self-evaluation against WCAG 2.2 AA, not an external audit. The method is keyboard-only
+    and screen-reader spot checks of the main page types (home, listings, a post, search), automated checks, and a
+    scripted contrast check of every colour pair in the design tokens. It's repeated whenever the design changes, and
+    the date at the top of this page shows the last review.
+  </p>
+
+  <h2 id="feedback">Feedback &amp; contact</h2>
+  <p>
+    If something on this site is hard or impossible for you to use, email <a href={mailto}>{email}</a>. Tell me the
+    page, what you were trying to do, and the browser or assistive technology you use, if you're comfortable sharing
+    it. I aim to reply within <strong>5 working days</strong>. If you need content in another format (for example, a
+    text description of a screenshot), I'll provide it.
+  </p>
+  <p>
+    Emails are handled as described in the <a href={withBase('/privacy/#email')}>privacy policy</a>.
+  </p>
+</LegalPage>
