@@ -76,6 +76,13 @@ const description = 'Full-text search across research and writeups.';
     max-width: 48rem;
     min-width: 0;
   }
+  /* ?q= on load: results arrive after first paint. Hold the room so the
+     side column / footer don't jump (html.has-query comes from theme-init.js). */
+  :global(html.has-query) .search-main {
+    align-content: start;
+    min-height: min(100vh, 44rem);
+    min-height: min(100dvh, 44rem);
+  }
   .search-side {
     display: grid;
     gap: var(--space-3);

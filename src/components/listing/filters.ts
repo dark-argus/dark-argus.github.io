@@ -20,6 +20,8 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-listing]')) {
   const many = root.dataset.nouns!;
   const total = cases.length;
   const url = new URL(location.href);
+  const toggle = form?.querySelector<HTMLButtonElement>('[data-filters-toggle]');
+  const activeN = form?.querySelector<HTMLElement>('[data-active-n]');
 
   const radio = (name: string, value: string) =>
     form?.querySelector<HTMLInputElement>(`input[name="${name}"][value="${CSS.escape(value)}"]`);
@@ -57,6 +59,10 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-listing]')) {
       : `<b>${total}</b> ${total === 1 ? one : many}`;
     if (announce || count.innerHTML !== text) count.innerHTML = text;
     if (empty) empty.hidden = shown > 0;
+    if (activeN) {
+      const n = Object.values(s).filter(Boolean).length;
+      activeN.textContent = n ? String(n) : '';
+    }
 
     // per-option counts, given every *other* active facet
     if (form) {
@@ -107,6 +113,12 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-listing]')) {
   }
   applySort();
   render(false);
+
+  // small screens: "Filters (n)" folds the facets (CSS hides them; see FilterBar)
+  toggle?.addEventListener('click', () => {
+    const open = form!.classList.toggle('is-open');
+    toggle.setAttribute('aria-expanded', String(open));
+  });
 
   form?.addEventListener('change', () => {
     render(true);

@@ -85,8 +85,12 @@ const typers = new WeakMap<Element, () => Promise<void>>();
 
 if (motionOK && 'IntersectionObserver' in window) {
   for (const term of document.querySelectorAll<HTMLElement>('[data-recon]')) {
-    // Already on screen and scrolled past? Leave the finished state alone.
-    if (term.getBoundingClientRect().bottom < 0) continue;
+    // Already scrolled past? Leave the finished state alone (data-played also
+    // lifts the pre-paint hiding in ReconTerminal.astro).
+    if (term.getBoundingClientRect().bottom < 0) {
+      term.dataset.played = '';
+      continue;
+    }
     for (const line of term.querySelectorAll<HTMLElement>('[data-type]')) typers.set(line, prepType(line));
     term.classList.add('is-armed');
 

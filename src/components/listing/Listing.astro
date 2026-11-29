@@ -232,6 +232,11 @@ const [one, many] = noun;
   .sort[hidden] {
     display: none;
   }
+  /* html.js is set before first paint (theme-init.js): reserve the sort's
+     row up front instead of letting it appear (and shift the list) later */
+  :global(html.js) .sort[hidden] {
+    display: flex;
+  }
   .sort-legend {
     float: left;
     padding: 0;

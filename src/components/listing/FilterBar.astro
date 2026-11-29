@@ -12,6 +12,11 @@
  *  3. JS (filters.ts)   → URL sync (?category=crypto), live result count,
  *                         per-option counts, empty state, sort.
  *
+ * Small screens + JS: the facets fold behind a "Filters (n)" button so the
+ * first case is on screen. The fold is applied by CSS from `html.js`
+ * (set by theme-init.js before first paint), so there's no layout shift;
+ * without JS every facet stays open.
+ *
  * Must live inside the `.listing` element that holds the `.case` items.
  */
 export interface FacetOption {
@@ -53,10 +58,15 @@ const total = (f: Facet) => f.options.reduce((n, o) => n + o.count, 0);
     <form class="filters" id={id} aria-labelledby={`${id}-title`} autocomplete="off" data-filters>
       <div class="filters-head">
         <h2 class="filters-title" id={`${id}-title`}>{label}</h2>
+        <button type="button" class="filters-toggle" aria-expanded="false" aria-controls={`${id}-body`} data-filters-toggle>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+          Filters<span class="ft-n" data-active-n></span>
+        </button>
         <button type="reset" class="clear" data-clear>
           Clear<span class="visually-hidden"> all filters</span>
         </button>
       </div>
+      <div class="filters-body" id={`${id}-body`}>
       {visible.map((f) => {
         const fold = f.fold && f.options.length > f.fold + 2 ? f.fold : f.options.length;
         const head = f.options.slice(0, fold);
@@ -100,16 +110,21 @@ const total = (f: Facet) => f.options.reduce((n, o) => n + o.count, 0);
           </fieldset>
         );
       })}
+      </div>
     </form>
   )
 }
 {visible.length > 0 && <style is:inline set:html={css} />}
 
 <style>
-  .filters {
+  .filters,
+  .filters-body {
     display: grid;
     gap: var(--space-5);
     min-width: 0;
+  }
+  .filters-toggle {
+    display: none;
   }
   .filters-head {
     display: flex;
@@ -257,8 +272,69 @@ const total = (f: Facet) => f.options.reduce((n, o) => n + o.count, 0);
 
   /* Small screens: each facet is one swipeable row instead of a wall of chips. */
   @media (max-width: 47.99rem) {
-    .filters {
+    .filters,
+    .filters-body {
       gap: var(--space-4);
+    }
+    /* …and with JS the facets fold behind a "Filters (n)" toggle */
+    :global(html.js) .filters-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55em;
+      min-height: 2.75rem;
+      margin-inline: -0.25rem auto;
+      padding: 0 0.25rem;
+      border: 0;
+      background: none;
+      color: var(--text);
+      font-family: var(--ff-mono);
+      font-size: var(--fs-xs);
+      font-weight: var(--fw-medium);
+      letter-spacing: var(--tracking-eyebrow);
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    :global(html.js) .filters-toggle svg {
+      width: 1.1em;
+      height: 1.1em;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+    :global(html.js) .filters-toggle::after {
+      content: '';
+      width: 0.45em;
+      height: 0.45em;
+      margin-left: 0.1em;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      rotate: 45deg;
+      translate: 0 -0.15em;
+    }
+    :global(html.js) .filters.is-open .filters-toggle::after {
+      rotate: -135deg;
+      translate: 0 0.15em;
+    }
+    .ft-n:not(:empty) {
+      color: var(--accent-text);
+    }
+    .ft-n:not(:empty)::before {
+      content: ' (';
+    }
+    .ft-n:not(:empty)::after {
+      content: ')';
+    }
+    :global(html.js) .filters-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    :global(html.js) .filters:not(.is-open) .filters-body {
+      display: none;
     }
     .facet {
       grid-template-columns: minmax(0, 1fr);

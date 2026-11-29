@@ -210,6 +210,22 @@ const slug = post.id;
     outline-offset: 2px;
   }
 
+  /* ---- before home-recon.ts runs: with JS + motion the lines are hidden from
+     first paint (html.js is set by theme-init.js), so the finished state never
+     flashes. Failsafe: if the module never arms the terminal, the lines show
+     after 2.5s anyway. Visibility only, so nothing moves. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .recon:not(:global(.is-armed)):not([data-played]) :is([data-step], [data-type], .idle) {
+      visibility: hidden;
+      animation: recon-failsafe 0s 2.5s forwards;
+    }
+  }
+  @keyframes recon-failsafe {
+    to {
+      visibility: visible;
+    }
+  }
+
   /* ---- armed by home-recon.ts (motion allowed + JS). Visibility only:
      every line keeps its box, so the terminal never changes height. */
   .recon:global(.is-armed) [data-step]:not(:global(.is-shown)),
