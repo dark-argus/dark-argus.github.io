@@ -121,11 +121,12 @@
 .prose .heading-anchor::before {
   content: '§';
 }
-/* bigger hit area without moving the text */
+/* 44px hit area without moving the text. It grows left (into the heading)
+   and vertically only: growing right overflowed the viewport at 320px. */
 .prose .heading-anchor::after {
   content: '';
   position: absolute;
-  inset: min(0px, calc((100% - 2.75rem) / 2));
+  inset: min(0px, calc((100% - 2.75rem) / 2)) 0 min(0px, calc((100% - 2.75rem) / 2)) min(0px, calc(100% - 2.75rem));
 }
 .prose :is(h2, h3, h4, h5):hover .heading-anchor,
 .prose .heading-anchor:focus-visible {
