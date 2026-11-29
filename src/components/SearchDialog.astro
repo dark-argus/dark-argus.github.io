@@ -47,14 +47,17 @@ import SearchUI from './SearchUI.astro';
     display: flex;
     flex-direction: column;
   }
+  /* flex-basis must be auto, not 0%: the panel's height is content-sized
+     (capped by max-height), and WebKit resolves a 0% basis in an auto-height
+     column to 0, collapsing the whole dialog to its 2px border. */
   .sd {
     display: flex;
     flex-direction: column;
     min-height: 0;
-    flex: 1;
+    flex: 1 1 auto;
   }
   .sd-body {
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 0;
     padding: var(--space-4);
     overflow-y: auto;

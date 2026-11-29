@@ -162,9 +162,22 @@ function wire(ui: HTMLElement, opts: { syncUrl: boolean; onOpen?: () => void }) 
       status.textContent = 'Search index didn’t load. Browse the writeups or tags instead.';
       return;
     }
-    const res = await pf.debouncedSearch(q, {}, 140);
-    if (!res || mine !== seq) return; // superseded by a newer keystroke
-    const data = await Promise.all(res.results.slice(0, limit).map((r) => r.data()));
+    let data: PagefindResult[];
+    let total: number;
+    try {
+      const res = await pf.debouncedSearch(q, {}, 140);
+      if (!res || mine !== seq) return; // superseded by a newer keystroke
+      total = res.results.length;
+      data = await Promise.all(res.results.slice(0, limit).map((r) => r.data()));
+    } catch {
+      // a fragment fetch failed (offline, or aborted by navigating away): no
+      // unhandled rejection, and the UI leaves "loading" if this is still current
+      if (mine !== seq) return;
+      list.replaceChildren();
+      setState('error');
+      status.textContent = 'Search hit a network error. Try again, or browse the writeups or tags instead.';
+      return;
+    }
     if (mine !== seq) return;
 
     list.replaceChildren(
@@ -198,7 +211,7 @@ function wire(ui: HTMLElement, opts: { syncUrl: boolean; onOpen?: () => void }) 
         return li;
       }),
     );
-    const n = res.results.length;
+    const n = total;
     if (n) {
       none.hidden = true;
       setState('results');
