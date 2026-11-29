@@ -966,6 +966,9 @@ pre.term {
   @supports ((animation-timeline: view()) and (animation-range: 0% 100%)) {
     .reveal {
       animation: reveal-in linear both;
+    }
+    /* separate rule: stops the minifier folding the timeline into the shorthand (Chromium rejects that) */
+    :where(.reveal).reveal {
       animation-timeline: view();
       animation-range: entry 0% entry 55%;
     }

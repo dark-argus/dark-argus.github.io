@@ -115,6 +115,9 @@ const isActive = (href: string) => path.startsWith(href);
   @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
     .nav {
       animation: nav-edge linear both;
+    }
+    /* separate rule: stops the minifier folding the timeline into the shorthand (Chromium rejects that) */
+    :where(.nav).nav {
       animation-timeline: scroll(root block);
       animation-range: 0px 96px;
     }

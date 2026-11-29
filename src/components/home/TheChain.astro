@@ -241,11 +241,17 @@ const pad = (n: number) => String(n).padStart(2, '0');
     @supports (animation-timeline: view()) and (animation-range: 0% 100%) {
       .s-rail::after {
         animation: rail-fill linear both;
+      }
+      /* separate rule: stops the minifier folding the timeline into the shorthand (Chromium rejects that) */
+      :where(.s-rail).s-rail::after {
         animation-timeline: --stages;
         animation-range: entry calc(40% + var(--i) * 12%) entry calc(52% + var(--i) * 12%);
       }
       .s-num {
         animation: num-on linear both;
+      }
+      /* separate rule: stops the minifier folding the timeline into the shorthand (Chromium rejects that) */
+      :where(.s-num).s-num {
         animation-timeline: --stages;
         animation-range: entry calc(36% + var(--i) * 12%) entry calc(44% + var(--i) * 12%);
       }
