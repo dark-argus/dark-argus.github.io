@@ -1,275 +1,315 @@
 /* ==========================================================================
-   dark-argus · design tokens
+   dark-argus · design tokens — v2 "Operator Dossier"  (docs/DESIGN.md §2)
    --------------------------------------------------------------------------
-   THE one place to change colors, type, spacing, borders and motion.
+   THE one place to change colour, type, space, radii, motion and layers.
+   Components consume the SEMANTIC roles below, never raw hex values.
 
-   Layers:
-     1. Raw palette      (--c-*)       — literal colors, never used directly
-                                         by components.
-     2. Theme mapping    (--bg, --ink…) — semantic roles, swapped per theme.
-     3. Scales           (--space-*, --fs-*, --shadow-*, --tilt-*…)
+   Themes
+     ops     (dark, default) → [data-theme="ops"]     or no attribute + dark OS
+     dossier (light)         → [data-theme="dossier"] or no attribute + light OS
+   public/theme-init.js sets html[data-theme] before first paint. Without JS
+   the prefers-color-scheme block below picks the right theme.
+   [data-theme] also works on any element, to force a band/panel into the
+   other theme:  <section data-theme="dossier">…</section>
 
-   Themes:
-     void  (dark, default)  →  html[data-theme="void"]  or no attribute
-     paper (light)          →  html[data-theme="paper"]
-   public/theme-init.js sets the attribute before first paint from
-   localStorage or prefers-color-scheme. Without JS, the media query below
-   still picks "paper" for light-mode users.
-
-   Contrast notes (WCAG AA, checked):
-     void : bone #F1EEE6 on #0E0E13 ≈ 16.5:1 · muted ≈ 9:1 · lime ≈ 15.9:1
-            orange ≈ 6.8:1 · cyan ≈ 12:1 · ultraviolet ≈ 4.4:1 (large/non-text only)
-     paper: #111 on #F1EEE6 ≈ 16:1 · muted ≈ 8:1
-            lime/cyan/orange FAIL as text on paper → used only as fills,
-            borders and shadows, always with --on-accent (#111) text on top.
+   Contrast: every text role is verified ≥ 4.5:1 on --bg, --bg-raise,
+   --surface and --surface-2 in both themes (script in the commit report).
+   --accent (#FF5A1F) is a FILL colour: put --on-accent text on it. For
+   ember TEXT use --accent-text.
    ========================================================================== */
 
 :root {
-  /* ---- 1. raw palette -------------------------------------------------- */
-  --c-void: #0e0e13;
-  --c-void-2: #16161d;
-  --c-void-3: #1f1f29;
-  --c-bone: #f1eee6;
-  --c-bone-2: #e7e2d5;
-  --c-bone-3: #fbf9f4;
-  --c-ink: #111111;
-  --c-bone-soft: #d9d6ce; /* secondary copy on void */
-  --c-bone-muted: #b8b5ad; /* meta / captions on void (≈9:1) */
-  --c-ink-soft: #2a2823;
-  --c-ink-muted: #4a4740;
-
-  --c-lime: #b6ff3b; /* primary accent */
-  --c-violet: #7c5cff;
-  --c-orange: #ff6a3d;
-  --c-cyan: #35e0ff;
-  --c-lime-deep: #3d6b00; /* lime-family text that passes AA on paper */
-  --c-violet-deep: #5a3ae6; /* violet text/links that pass AA on paper */
-
   /* ---- fonts (families injected by Astro's Fonts API, see astro.config) */
-  --ff-display: var(--font-display), Impact, 'Arial Narrow', sans-serif;
-  --ff-script: var(--font-script), 'Comic Sans MS', cursive;
+  --ff-display: var(--font-display), 'Arial Narrow', Arial, sans-serif;
   --ff-body: var(--font-body), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ff-voice: var(--font-voice), 'Iowan Old Style', Georgia, serif;
   --ff-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
+  /* Archivo width axis (font-stretch). */
+  --wdth-condensed: 75%; /* labels, eyebrows, tight UI */
+  --wdth-normal: 100%; /* body + UI */
+  --wdth-wide: 112%; /* titles */
+  --wdth-display: 122%; /* hero / display */
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-heavy: 800;
+  --fw-black: 880;
+
   /* ---- type scale (fluid) -------------------------------------------- */
-  --fs-xs: 0.75rem; /* eyebrows, micro labels */
-  --fs-sm: 0.875rem;
-  --fs-base: 1rem;
-  --fs-md: 1.125rem; /* article body = 18px */
+  --fs-2xs: 0.6875rem; /* 11px — micro mono labels */
+  --fs-xs: 0.75rem; /* 12px — eyebrows, meta */
+  --fs-sm: 0.875rem; /* 14px — UI, captions */
+  --fs-base: 1rem; /* 16px — UI body */
+  --fs-md: 1.125rem; /* 18px — article body */
   --fs-lg: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
   --fs-xl: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem);
-  --fs-2xl: clamp(2.5rem, 1.3rem + 4.2vw, 5rem); /* post title (80px @1280) */
-  --fs-3xl: clamp(2.75rem, 1.2rem + 5vw, 5.25rem); /* section titles (84px) */
-  --fs-hero: clamp(3.5rem, 1rem + 8.4vw, 7.75rem); /* stacked hero (124px) */
-  --fs-numeral: clamp(3rem, 2rem + 3vw, 4.5rem); /* 01 / 02 / 03 (72px) */
+  --fs-2xl: clamp(2rem, 1.3rem + 2.8vw, 3.5rem); /* post title */
+  --fs-3xl: clamp(2.5rem, 1.2rem + 4.6vw, 5.5rem); /* section titles */
+  --fs-display: clamp(3rem, 1rem + 7.5vw, 9rem); /* hero */
 
-  --lh-tight: 0.94;
-  --lh-snug: 1.15;
+  --lh-tight: 0.92;
+  --lh-snug: 1.12;
+  --lh-ui: 1.4;
   --lh-body: 1.6;
-  --lh-prose: 1.75;
+  --lh-prose: 1.7;
+
+  --tracking-display: -0.035em;
+  --tracking-tight: -0.02em;
+  --tracking-mono: 0.04em;
   --tracking-eyebrow: 0.14em;
-  --measure: 70ch; /* article line length */
+  --measure: 68ch; /* article line length */
 
   /* ---- spacing (4px base) -------------------------------------------- */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-7: 3rem;
-  --space-8: 4rem;
-  --space-9: 6rem;
-  --space-10: 8rem;
-  --gutter: clamp(1rem, 0.5rem + 2.5vw, 2.5rem);
-  --container: 76rem;
-  --section-y: clamp(3.5rem, 2rem + 6vw, 7.5rem);
+  --space-1: 0.25rem; /* 4 */
+  --space-2: 0.5rem; /* 8 */
+  --space-3: 0.75rem; /* 12 */
+  --space-4: 1rem; /* 16 */
+  --space-5: 1.5rem; /* 24 */
+  --space-6: 2rem; /* 32 */
+  --space-7: 3rem; /* 48 */
+  --space-8: 4rem; /* 64 */
+  --space-9: 6rem; /* 96 */
+  --space-10: 8rem; /* 128 */
 
-  /* ---- borders, radii, shadows --------------------------------------- */
-  --bw: 3px;
-  --bw-thin: 2px;
-  --border: var(--bw) solid var(--line);
-  --border-dashed: var(--bw-thin) dashed var(--line);
-  /* Square by design — only chips, the RSS CTA and circles are round. */
-  --radius-sm: 0;
-  --radius: 0;
-  --radius-lg: 0;
+  /* ---- layout ---------------------------------------------------------- */
+  --container: 80rem;
+  --container-narrow: 46rem; /* reading column */
+  --gutter: clamp(1rem, 0.5rem + 2.5vw, 2.5rem);
+  --grid-gap: clamp(1rem, 0.6rem + 1.6vw, 2rem);
+  --section-y: clamp(4rem, 2.5rem + 6vw, 8rem);
+  --nav-h: 4rem;
+
+  /* ---- radii ----------------------------------------------------------- */
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 14px;
   --radius-pill: 999px;
 
-  --shadow-offset: 6px;
-  --shadow-sm: 3px 3px 0 var(--shadow-color);
-  --shadow: var(--shadow-offset) var(--shadow-offset) 0 var(--shadow-color);
-  --shadow-lg: 10px 10px 0 var(--shadow-color);
+  /* ---- elevation: no offset shadows. Surface steps + 1px lines. --------
+     (--hairline, --hairline-strong, --glow, --focus-ring are composites of
+     theme colours, so they're declared per theme scope at the end.) */
+  --shadow-pop: 0 24px 64px -24px rgb(0 0 0 / 0.55), 0 2px 8px -2px rgb(0 0 0 / 0.25);
 
-  /* ---- sticker tilts (straighten on hover) --------------------------- */
-  --tilt-1: -3deg;
-  --tilt-2: 2.5deg;
-  --tilt-3: -2deg;
-  --tilt-4: 8deg; /* round eye sticker */
-  --tilt-5: -0.6deg; /* bento cards: barely tilted */
-  --tilt-6: 1deg;
-  --tilt-7: -1deg;
-  --tilt-8: 0.8deg;
-  --tilt-scale: 1; /* reduced on mobile */
+  /* ---- focus ----------------------------------------------------------- */
+  --focus-offset: 3px;
 
-  /* ---- motion --------------------------------------------------------- */
-  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --dur-fast: 120ms;
-  --dur: 220ms;
-  --ticker-duration: 45s;
+  /* ---- motion ---------------------------------------------------------- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 140ms;
+  --dur: 260ms;
+  --dur-slow: 600ms;
 
-  /* ---- misc ----------------------------------------------------------- */
+  /* ---- layers ---------------------------------------------------------- */
+  --z-raise: 1;
+  --z-sticky: 40;
   --z-nav: 50;
+  --z-overlay: 80;
   --z-dialog: 100;
-  --focus-width: 4px;
+  --z-toast: 110;
+  --z-skip: 120;
 }
 
-/* ---- 2. theme mapping ------------------------------------------------- */
+/* ==========================================================================
+   Themes
+   ========================================================================== */
 
-/* void (dark) — default */
+/* ops (dark) — default */
 :root,
-[data-theme='void'] {
+[data-theme='ops'] {
   color-scheme: dark;
-  --bg: var(--c-void);
-  --bg-alt: var(--c-void-2); /* alternating section band */
-  --panel: var(--c-void-2); /* cards, reading surface */
-  --panel-2: var(--c-void-3);
-  --ink: var(--c-bone); /* body text */
-  --ink-soft: var(--c-bone-soft);
-  --ink-muted: var(--c-bone-muted);
-  --line: var(--c-bone); /* borders */
-  --shadow-color: var(--c-bone);
-  --accent: var(--c-lime);
-  --accent-text: var(--c-lime); /* accent used AS text */
-  --link: var(--c-lime);
-  --link-deco: var(--c-lime);
-  --focus: var(--c-cyan);
-  --on-accent: var(--c-ink); /* text sitting on an accent fill */
-  --prose-ink: #e6e3db;
-  --code-bg: #08080c;
-  --term-bg: #050508;
-  --mark-bg: transparent; /* hero script phrase background */
-  --mark-ink: var(--c-lime);
-  --ticker-bg: var(--c-lime);
-  --ticker-ink: var(--c-ink);
+  --bg: #0a0b0d;
+  --bg-raise: #0f1115;
+  --surface: #14171c;
+  --surface-2: #1b1f26;
+  --line: rgb(236 233 226 / 0.1);
+  --line-strong: rgb(236 233 226 / 0.22);
+  --text: #ece9e2;
+  --text-soft: #c4c1ba;
+  --text-muted: #8f8c86;
+  --accent: #ff5a1f;
+  --accent-text: #ff6b35;
+  --on-accent: #0a0b0d;
+  --intel: #6fd3ff;
+  --phosphor: #9df26b;
+  --warn: #ffc53d;
+  --crit: #ff4d6a;
+  --spectre: #b79cff;
+  --code-bg: #07080a;
+  --code-line: rgb(236 233 226 / 0.1);
+  --code-text: #e6e3dc;
+  --code-muted: #8f8c86;
+
+  --nav-bg: rgb(10 11 13 / 0.72);
+  --scrim: rgb(5 6 8 / 0.72);
+  --scrollbar-thumb: #6e7077;
+  --scrollbar-track: transparent;
+  --selection-bg: rgb(255 90 31 / 0.85);
+  --selection-text: #0a0b0d;
+  --grid-dot: rgb(236 233 226 / 0.06);
+  --meta-theme: #0a0b0d;
+  /* opaque base for tone tints (.chip--solid etc.) — keeps tinted text ≥ 4.5:1 */
+  --tint-base: #0a0b0d;
 }
 
-/* paper (light) */
-[data-theme='paper'] {
+/* dossier (light) */
+[data-theme='dossier'] {
   color-scheme: light;
-  --bg: var(--c-bone);
-  --bg-alt: var(--c-bone-2);
-  --panel: var(--c-bone-3);
-  --panel-2: #ffffff;
-  --ink: var(--c-ink);
-  --ink-soft: var(--c-ink-soft);
-  --ink-muted: var(--c-ink-muted);
-  --line: var(--c-ink);
-  --shadow-color: var(--c-ink);
-  --accent: var(--c-lime);
-  --accent-text: var(--c-lime-deep);
-  --link: var(--c-ink);
-  --link-deco: var(--c-violet);
-  --focus: var(--c-violet-deep);
-  --on-accent: var(--c-ink);
-  --prose-ink: #1b1a17;
-  --code-bg: #111116;
-  --term-bg: #08080b;
-  --mark-bg: var(--c-lime); /* lime fails as text on paper → marker highlight */
-  --mark-ink: var(--c-ink);
-  --ticker-bg: var(--c-lime);
-  --ticker-ink: var(--c-ink);
+  --bg: #f3f0e8;
+  --bg-raise: #eeeae0;
+  --surface: #fbf9f4;
+  --surface-2: #ffffff;
+  --line: rgb(18 19 21 / 0.12);
+  --line-strong: rgb(18 19 21 / 0.28);
+  --text: #121315;
+  --text-soft: #33343a;
+  --text-muted: #5b5c63;
+  --accent: #ff5a1f;
+  --accent-text: #b93a0b;
+  --on-accent: #0a0b0d;
+  --intel: #036196;
+  --phosphor: #3b7212;
+  --warn: #8a5a00;
+  --crit: #b4123a;
+  --spectre: #5b3fd1;
+  --code-bg: #0d0f12;
+  --code-line: rgb(236 233 226 / 0.1);
+  --code-text: #e6e3dc;
+  --code-muted: #8f8c86;
+
+  --nav-bg: rgb(243 240 232 / 0.78);
+  --scrim: rgb(18 19 21 / 0.45);
+  --scrollbar-thumb: #8a867d;
+  --scrollbar-track: transparent;
+  --selection-bg: rgb(255 90 31 / 0.85);
+  --selection-text: #0a0b0d;
+  --grid-dot: rgb(18 19 21 / 0.07);
+  --meta-theme: #f3f0e8;
+  --tint-base: #ffffff;
 }
 
 /* No-JS fallback: honour the OS preference when no theme was set. */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
     color-scheme: light;
-    --bg: var(--c-bone);
-    --bg-alt: var(--c-bone-2);
-    --panel: var(--c-bone-3);
-    --panel-2: #ffffff;
-    --ink: var(--c-ink);
-    --ink-soft: var(--c-ink-soft);
-    --ink-muted: var(--c-ink-muted);
-    --line: var(--c-ink);
-    --shadow-color: var(--c-ink);
-    --accent-text: var(--c-lime-deep);
-    --link: var(--c-ink);
-    --link-deco: var(--c-violet);
-    --focus: var(--c-violet-deep);
-    --prose-ink: #1b1a17;
-    --mark-bg: var(--c-lime);
-    --mark-ink: var(--c-ink);
+    --bg: #f3f0e8;
+    --bg-raise: #eeeae0;
+    --surface: #fbf9f4;
+    --surface-2: #ffffff;
+    --line: rgb(18 19 21 / 0.12);
+    --line-strong: rgb(18 19 21 / 0.28);
+    --text: #121315;
+    --text-soft: #33343a;
+    --text-muted: #5b5c63;
+    --accent-text: #b93a0b;
+    --intel: #036196;
+    --phosphor: #3b7212;
+    --warn: #8a5a00;
+    --crit: #b4123a;
+    --spectre: #5b3fd1;
+    --code-bg: #0d0f12;
+    --nav-bg: rgb(243 240 232 / 0.78);
+    --scrim: rgb(18 19 21 / 0.45);
+    --scrollbar-thumb: #8a867d;
+    --grid-dot: rgb(18 19 21 / 0.07);
+    --meta-theme: #f3f0e8;
+    --tint-base: #ffffff;
   }
 }
 
-/* ---- inverted band ("Disclosure & ethics") -----------------------------
-   Always the opposite of the page theme: bone band on void, void band on
-   paper. Only the roles the band actually uses are remapped. */
-.invert {
-  color-scheme: light;
-  --bg: var(--c-bone);
-  --bg-alt: var(--c-bone);
-  --panel: var(--c-bone-3);
-  --panel-2: #fff;
-  --ink: var(--c-ink);
-  --ink-soft: var(--c-ink-soft);
-  --ink-muted: var(--c-ink-muted);
-  --line: var(--c-ink);
-  --shadow-color: var(--c-ink);
-  --accent-text: var(--c-lime-deep);
-  --link: var(--c-ink);
-  --link-deco: var(--c-violet);
-  --focus: var(--c-violet-deep);
-  --mark-bg: var(--c-lime);
-  --mark-ink: var(--c-ink);
-}
-[data-theme='paper'] .invert {
-  color-scheme: dark;
-  --bg: #141418;
-  --bg-alt: #141418;
-  --panel: var(--c-void-2);
-  --panel-2: var(--c-void-3);
-  --ink: var(--c-bone);
-  --ink-soft: var(--c-bone-soft);
-  --ink-muted: var(--c-bone-muted);
-  --line: var(--c-bone);
-  --shadow-color: var(--c-bone);
-  --accent-text: var(--c-lime);
-  --link: var(--c-lime);
-  --link-deco: var(--c-lime);
-  --focus: var(--c-cyan);
-  --mark-bg: transparent;
-  --mark-ink: var(--c-lime);
-}
-
-/* No-JS + light OS: the band must flip to void too. */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme]) .invert {
-    color-scheme: dark;
-    --bg: #141418;
-    --bg-alt: #141418;
-    --panel: var(--c-void-2);
-    --panel-2: var(--c-void-3);
-    --ink: var(--c-bone);
-    --ink-soft: var(--c-bone-soft);
-    --ink-muted: var(--c-bone-muted);
-    --line: var(--c-bone);
-    --shadow-color: var(--c-bone);
-    --accent-text: var(--c-lime);
-    --link: var(--c-lime);
-    --link-deco: var(--c-lime);
-    --focus: var(--c-cyan);
-    --mark-bg: transparent;
-    --mark-ink: var(--c-lime);
-  }
-}
-
-@media (max-width: 40rem) {
+/* High-contrast preference: firmer lines + muted text closer to body. */
+@media (prefers-contrast: more) {
   :root {
-    --tilt-scale: 0.45;
-    --shadow-offset: 5px;
+    --line: var(--line-strong);
+    --text-muted: var(--text-soft);
   }
+}
+
+/* ==========================================================================
+   LEGACY ALIASES — v1 (neo-brutalist) token names, mapped onto v2.
+   They exist ONLY so components that haven't been redesigned yet keep
+   rendering legibly. Do NOT use them in new code; they will be deleted
+   once every component consumes the v2 roles above.
+   ========================================================================== */
+:root {
+  /* fixed raw palette (v1 values were theme-independent too) */
+  --c-void: #0a0b0d;
+  --c-void-2: #14171c;
+  --c-void-3: #1b1f26;
+  --c-bone: #ece9e2;
+  --c-bone-2: #e6e2d8;
+  --c-bone-3: #fbf9f4;
+  --c-bone-soft: #c4c1ba;
+  --c-bone-muted: #8f8c86;
+  --c-ink: #0a0b0d;
+  --c-ink-soft: #33343a;
+  --c-ink-muted: #5b5c63;
+  --c-lime: #ff5a1f; /* v1 primary accent → v2 ember fill */
+  --c-orange: #ff5a1f;
+  --c-cyan: #6fd3ff;
+  --c-violet: #b79cff;
+  --c-lime-deep: #b93a0b;
+  --c-violet-deep: #5b3fd1;
+
+  --ff-script: var(--ff-voice);
+  --fs-hero: var(--fs-display);
+  --fs-numeral: clamp(2.5rem, 1.8rem + 2.4vw, 3.75rem);
+  --lh-prose-legacy: var(--lh-prose);
+
+  /* borders + shadows collapse to hairlines / nothing */
+  --bw: 1px;
+  --bw-thin: 1px;
+  --shadow-offset: 0px;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-lg: none;
+  --shadow-color: transparent;
+  --focus-width: 2px;
+  --ease-spring: var(--ease-out);
+  --ticker-duration: 60s;
+
+  /* tilts are gone */
+  --tilt-1: 0deg;
+  --tilt-2: 0deg;
+  --tilt-3: 0deg;
+  --tilt-4: 0deg;
+  --tilt-5: 0deg;
+  --tilt-6: 0deg;
+  --tilt-7: 0deg;
+  --tilt-8: 0deg;
+  --tilt-scale: 0;
+}
+:root,
+[data-theme] {
+  --ink: var(--text);
+  --ink-soft: var(--text-soft);
+  --ink-muted: var(--text-muted);
+  --panel: var(--surface);
+  --panel-2: var(--surface-2);
+  --bg-alt: var(--bg-raise);
+  --link: var(--text);
+  --link-deco: var(--accent);
+  --focus: var(--accent);
+  --prose-ink: var(--text);
+  --term-bg: var(--code-bg);
+  --mark-bg: transparent;
+  --mark-ink: var(--accent-text);
+  --ticker-bg: var(--bg-raise);
+  --ticker-ink: var(--text-soft);
+}
+
+/* Composite tokens built from theme colours. Declared on every theme scope
+   so a nested [data-theme] subtree gets its own colours (custom properties
+   inherit already-resolved values). */
+:root,
+[data-theme] {
+  --hairline: 1px solid var(--line);
+  --hairline-strong: 1px solid var(--line-strong);
+  --glow: 0 0 0 1px var(--accent), 0 12px 40px -12px rgb(255 90 31 / 0.35);
+  --focus-ring: 2px solid var(--accent);
+  --border: 1px solid var(--line);
+  --border-dashed: 1px dashed var(--line-strong);
 }

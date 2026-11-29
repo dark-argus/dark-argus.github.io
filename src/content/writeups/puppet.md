@@ -8,6 +8,14 @@ category: misc
 difficulty: hard
 cve: [CVE-2021-34527]
 tags: [active-directory, sliver, c2, printnightmare, uac-bypass, pass-the-hash, kerberos, puppet, dcsync, lateral-movement]
+chain:
+  - { phase: 'Recon', label: 'Anonymous FTP leaks a stranger''s Sliver operator config' }
+  - { phase: 'Initial Access', label: 'Rewrite one lhost line and inherit their live C2 sessions' }
+  - { phase: 'Privilege Escalation', label: 'PrintNightmare (CVE-2021-34527) mints a local admin on FILE01' }
+  - { phase: 'UAC Bypass', label: 'UAC-BOF-Bonanza lifts the token to NT AUTHORITY\SYSTEM' }
+  - { phase: 'Credential Access', label: 'Mimikatz dumps the Tier-1 svc_puppet_win_t1 NTLM hash' }
+  - { phase: 'Lateral Movement', label: 'Overpass-the-hash to DC01, crack an SSH key, sudo puppet to root' }
+  - { phase: 'Domain Dominance', label: 'A node manifest makes the DC run my payload; DCSync krbtgt' }
 ---
 
 > [!NOTE]

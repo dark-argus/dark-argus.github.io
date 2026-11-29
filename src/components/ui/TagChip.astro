@@ -1,7 +1,7 @@
 ---
 /** "#tag" chip linking to the tag page. Color is stable per tag. */
 import { withBase } from '@/lib/url';
-import { accentFor } from '@/lib/taxonomy';
+import { accentFor, toneClass } from '@/lib/taxonomy';
 
 interface Props {
   tag: string;
@@ -16,7 +16,7 @@ const { tag, variant = 'outline', size = 'md', count } = Astro.props;
   class:list={[
     'chip',
     variant === 'fill' ? 'chip--fill' : 'chip--tag',
-    `acc-${accentFor(tag)}`,
+    toneClass(accentFor(tag)),
     { 'chip--sm': size === 'sm' },
   ]}
   href={withBase(`/tags/${tag}/`)}

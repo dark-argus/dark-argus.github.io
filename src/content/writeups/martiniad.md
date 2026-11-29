@@ -6,6 +6,13 @@ platform: HackSmarterLabs
 category: misc
 difficulty: easy
 tags: [active-directory, kerberoasting, smb, password-reuse]
+chain:
+  - { phase: 'Recon', label: 'Null session works; Guest can read and write the Notes share' }
+  - { phase: 'Initial Access', label: 'notes.txt in the share leaks a domain user''s password' }
+  - { phase: 'Enumeration', label: 'LDAP signing blocks binds, so a Kerberos TGT feeds RustHound' }
+  - { phase: 'Credential Access', label: 'Kerberoast the service account, crack the TGS with hashcat' }
+  - { phase: 'Lateral Movement', label: 'Spray both passwords across every user: athena.t0 hits' }
+  - { phase: 'Domain Admin', label: 'athena.t0 is Domain Admin, so DCSync the krbtgt hash' }
 ---
 
 ![Pasted image 20260515110930](./images/martiniad/Pasted-image-20260515110930.png)

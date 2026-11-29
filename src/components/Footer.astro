@@ -1,63 +1,92 @@
 ---
+import EyeLogo from './eye/EyeLogo.astro';
 import EyeSticker from './eye/EyeSticker.astro';
 import { SITE } from '~site';
 import { withBase, isExternal } from '@/lib/url';
 
 const year = new Date().getFullYear();
-const read = [
-  { href: '/research/', label: 'Research' },
-  { href: '/writeups/', label: 'Writeups' },
-  { href: '/tags/', label: 'Tags' },
-  { href: '/about/', label: 'About' },
-];
-const keys = [
-  { href: '/rss.xml', label: 'RSS' },
-  { href: '/.well-known/security.txt', label: 'security.txt' },
-  { href: '/sitemap-index.xml', label: 'Sitemap' },
+const cols: { id: string; title: string; links: { href: string; label: string; meta?: string }[] }[] = [
+  {
+    id: 'f-read',
+    title: 'Read',
+    links: [
+      { href: '/research/', label: 'Research' },
+      { href: '/writeups/', label: 'Writeups' },
+      { href: '/tags/', label: 'Tags' },
+      { href: '/about/', label: 'About' },
+    ],
+  },
+  {
+    id: 'f-follow',
+    title: 'Follow',
+    links: SITE.socials.map((s) => ({ href: s.href, label: s.label })),
+  },
+  {
+    id: 'f-feeds',
+    title: 'Feeds',
+    links: [
+      { href: '/rss.xml', label: 'RSS', meta: 'all' },
+      { href: '/research/rss.xml', label: 'Research RSS' },
+      { href: '/writeups/rss.xml', label: 'Writeups RSS' },
+      { href: '/sitemap-index.xml', label: 'Sitemap' },
+      { href: '/.well-known/security.txt', label: 'security.txt' },
+    ],
+  },
+  {
+    id: 'f-legal',
+    title: 'Legal',
+    links: [
+      { href: '/privacy/', label: 'Privacy' },
+      { href: '/legal/', label: 'Legal notice' },
+      { href: '/accessibility/', label: 'Accessibility' },
+    ],
+  },
 ];
 ---
 
 <footer class="footer">
   <div class="container">
-    <div class="top">
-      <p class="giant" aria-hidden="true">dark-argus</p>
-
-      <div class="cols">
-        <nav aria-labelledby="f-read">
-          <h2 id="f-read">Read</h2>
-          <ul role="list">{read.map((l) => <li><a href={withBase(l.href)}>{l.label}</a></li>)}</ul>
-        </nav>
-        <nav aria-labelledby="f-follow">
-          <h2 id="f-follow">Follow</h2>
-          <ul role="list">
-            {
-              SITE.socials.map((s) => (
+    <div class="cols">
+      <div class="intro">
+        <p class="section-code"><span>§99</span> End of file</p>
+        <p class="pitch">{SITE.description}</p>
+      </div>
+      {
+        cols.map((c) => (
+          <nav aria-labelledby={c.id}>
+            <h2 id={c.id}>{c.title}</h2>
+            <ul role="list">
+              {c.links.map((l) => (
                 <li>
-                  <a href={s.href} rel={isExternal(s.href) ? 'me noopener noreferrer' : undefined}>
-                    {s.label}
+                  <a
+                    href={isExternal(l.href) ? l.href : withBase(l.href)}
+                    rel={isExternal(l.href) ? 'me noopener noreferrer' : undefined}
+                  >
+                    {l.label}
                   </a>
                 </li>
-              ))
-            }
-          </ul>
-        </nav>
-        <nav aria-labelledby="f-keys">
-          <h2 id="f-keys">Keys &amp; feeds</h2>
-          <ul role="list">{keys.map((l) => <li><a href={withBase(l.href)}>{l.label}</a></li>)}</ul>
-        </nav>
-      </div>
+              ))}
+            </ul>
+          </nav>
+        ))
+      }
+    </div>
+
+    <div class="mark" aria-hidden="true">
+      <EyeLogo size="100%" class="mark-eye" />
+      <p class="giant">dark-argus</p>
     </div>
 
     <div class="bottom">
-      <p class="legal">© {year} {SITE.author.name}. No analytics, no cookies, no trackers.</p>
-      <p class="script sign" aria-hidden="true">still watching.</p>
+      <p class="legal">© {year} {SITE.author.name} · No cookies. No analytics. No third parties.</p>
+      <p class="voice sign">Still watching.</p>
 
       <!-- Easter egg: a sleeping eye. Click / Enter / hover wakes it. -->
       <details class="egg">
         <summary aria-label="Wake the hundred-and-first eye">
-          <EyeSticker size="4.25rem" fill="var(--c-lime)" closed />
+          <EyeSticker size="3rem" closed track={false} />
         </summary>
-        <p class="egg-msg" role="status">◉ you found eye #101.<br />Argus sees you, too.</p>
+        <p class="egg-msg" role="status">You found eye #101. Argus sees you, too.</p>
       </details>
     </div>
   </div>
@@ -65,69 +94,107 @@ const keys = [
 
 <style>
   .footer {
-    border-top: var(--border);
+    margin-top: auto;
+    border-top: 1px solid var(--line);
     background: var(--bg);
-    padding-block: clamp(2.5rem, 1.5rem + 3vw, 3.5rem) 2.25rem;
+    padding-block: clamp(3rem, 2rem + 4vw, 5.5rem) max(1.75rem, env(safe-area-inset-bottom));
   }
-  .top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: var(--space-7);
-  }
-  .giant {
-    font-family: var(--ff-display);
-    font-size: clamp(3.5rem, 1rem + 11vw, 11rem);
-    line-height: 0.9;
-    text-transform: uppercase;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
-  }
+
   .cols {
-    display: flex;
-    gap: clamp(2rem, 1rem + 3vw, 3.5rem);
-    padding-top: var(--space-3);
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr));
+    gap: var(--space-7) var(--space-6);
   }
-  .cols h2,
-  .cols a {
-    font-family: var(--ff-mono);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+  .intro {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    max-width: 22rem;
+  }
+  .pitch {
+    color: var(--text-soft);
+    font-size: var(--fs-sm);
+    line-height: 1.6;
   }
   .cols h2 {
-    color: var(--ink-muted);
-    margin-bottom: var(--space-3);
+    margin-bottom: var(--space-4);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    font-stretch: normal;
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--text-muted);
   }
   .cols ul {
     display: grid;
-    gap: var(--space-3);
+    gap: 0;
     margin: 0;
   }
   .cols a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    color: var(--text-soft);
+    font-size: var(--fs-sm);
     text-decoration: none;
   }
-  .cols a:hover {
-    text-decoration: underline;
-    text-decoration-color: var(--c-lime);
-    text-decoration-thickness: 3px;
+  @media (hover: hover) {
+    .cols a:hover {
+      color: var(--text);
+      text-decoration: underline;
+      text-decoration-color: var(--accent);
+    }
+  }
+
+  /* big but refined wordmark */
+  /* sized from the container so it always fits on one line, 320px → 2560px */
+  .mark {
+    container-type: inline-size;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-top: clamp(3rem, 2rem + 4vw, 6rem);
+    padding-top: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+    border-top: 1px solid var(--line);
+    color: var(--text);
+  }
+  .mark :global(.mark-eye) {
+    width: 12.5cqi;
+    max-width: 11rem;
+    height: auto;
+    aspect-ratio: 1;
+    margin-right: 2.2cqi;
+    --eye-stroke: 1.25px;
+  }
+  .giant {
+    font-family: var(--ff-display);
+    font-size: min(13.4cqi, 13rem);
+    font-weight: var(--fw-black);
+    font-stretch: var(--wdth-display);
+    letter-spacing: -0.045em;
+    line-height: 0.85;
+    white-space: nowrap;
+    min-width: 0;
   }
 
   .bottom {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-5);
-    margin-top: var(--space-7);
+    gap: var(--space-3) var(--space-5);
+    margin-top: clamp(1.5rem, 1rem + 2vw, 2.5rem);
   }
   .legal {
-    font-family: var(--ff-mono);
-    font-size: 0.8125rem;
-    color: var(--ink-muted);
     margin-right: auto;
+    font-family: var(--ff-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: var(--tracking-mono);
+    color: var(--text-muted);
   }
   .sign {
-    font-size: 2.125rem;
+    font-size: 1.625rem;
+    color: var(--accent-text);
   }
 
   /* easter egg */
@@ -137,53 +204,54 @@ const keys = [
   }
   .egg summary {
     list-style: none;
-    cursor: pointer;
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
     border-radius: 50%;
-    rotate: -10deg;
-    transition: rotate var(--dur) var(--ease-spring);
   }
   .egg summary::-webkit-details-marker {
     display: none;
   }
-  .egg summary:hover,
-  .egg[open] summary {
-    rotate: 0deg;
-  }
   .egg summary:hover :global(.lid),
   .egg[open] :global(.lid) {
-    translate: 0 -104%;
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .egg summary:hover :global(.lid),
+    .egg[open] :global(.lid) {
+      translate: 0 -60%;
+    }
   }
   .egg-msg {
     position: absolute;
     right: 0;
-    bottom: calc(100% + 0.9rem);
+    bottom: calc(100% + 0.75rem);
     width: max-content;
+    max-width: min(18rem, 80vw);
     padding: var(--space-3) var(--space-4);
-    background: var(--c-lime);
-    color: var(--c-ink);
-    border: var(--bw) solid var(--c-ink);
-    box-shadow: 4px 4px 0 var(--shadow-color);
+    background: var(--surface-2);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-pop);
+    color: var(--text);
     font-family: var(--ff-mono);
-    font-size: var(--fs-sm);
-    font-weight: 700;
+    font-size: var(--fs-xs);
   }
 
   @media (max-width: 64rem) {
-    .top {
-      flex-direction: column;
-      gap: var(--space-6);
+    .cols {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
-    .giant {
-      font-size: clamp(3.25rem, 0.5rem + 15vw, 10rem);
+    .intro {
+      grid-column: 1 / -1;
+      max-width: 34rem;
     }
   }
-  @media (max-width: 36rem) {
+  @media (max-width: 40rem) {
     .cols {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-    }
-    .bottom {
-      flex-wrap: wrap;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-6) var(--space-5);
     }
     .legal {
       flex-basis: 100%;

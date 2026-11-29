@@ -15,7 +15,7 @@
   box-shadow: var(--shadow-offset) var(--shadow-offset) 0 var(--c-violet);
   font-size: 1rem; /* reset .prose sizing for the bar */
 }
-[data-theme='paper'] .code-frame {
+[data-theme='dossier'] .code-frame {
   --bar-line: #34343d;
 }
 .prose > .code-frame + :not(h2, h3, h4) {
@@ -106,7 +106,7 @@
   color: var(--c-ink);
   border-bottom-color: var(--frame);
 }
-[data-theme='void'] .code-frame--terminal .code-bar,
+[data-theme='ops'] .code-frame--terminal .code-bar,
 :root:not([data-theme]) .code-frame--terminal .code-bar {
   border-bottom-color: var(--c-bone);
 }

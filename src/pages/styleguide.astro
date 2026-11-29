@@ -1,0 +1,442 @@
+---
+/**
+ * /styleguide/ — living reference for the v2 "Operator Dossier" system.
+ * noindex, excluded from the sitemap (astro.config) and from Pagefind
+ * (no data-pagefind-body anywhere on this page).
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import EyeLogo from '@/components/eye/EyeLogo.astro';
+import EyeSticker from '@/components/eye/EyeSticker.astro';
+import EyeIcon from '@/components/eye/EyeIcon.astro';
+import { ACCENTS, DIFFICULTIES, DIFFICULTY_ACCENT, CATEGORIES, CATEGORY_ACCENT, toneClass } from '@/lib/taxonomy';
+
+const colors: { role: string; ops: string; dossier: string; note?: string }[] = [
+  { role: '--bg', ops: '#0A0B0D', dossier: '#F3F0E8' },
+  { role: '--bg-raise', ops: '#0F1115', dossier: '#EEEAE0' },
+  { role: '--surface', ops: '#14171C', dossier: '#FBF9F4' },
+  { role: '--surface-2', ops: '#1B1F26', dossier: '#FFFFFF' },
+  { role: '--line', ops: 'rgb(236 233 226 / .10)', dossier: 'rgb(18 19 21 / .12)' },
+  { role: '--line-strong', ops: 'rgb(236 233 226 / .22)', dossier: 'rgb(18 19 21 / .28)' },
+  { role: '--text', ops: '#ECE9E2', dossier: '#121315' },
+  { role: '--text-soft', ops: '#C4C1BA', dossier: '#33343A' },
+  { role: '--text-muted', ops: '#8F8C86', dossier: '#5B5C63' },
+  { role: '--accent', ops: '#FF5A1F', dossier: '#FF5A1F', note: 'fill only' },
+  { role: '--accent-text', ops: '#FF6B35', dossier: '#B93A0B' },
+  { role: '--on-accent', ops: '#0A0B0D', dossier: '#0A0B0D' },
+  { role: '--intel', ops: '#6FD3FF', dossier: '#036196' },
+  { role: '--phosphor', ops: '#9DF26B', dossier: '#3B7212' },
+  { role: '--warn', ops: '#FFC53D', dossier: '#8A5A00' },
+  { role: '--crit', ops: '#FF4D6A', dossier: '#B4123A' },
+  { role: '--spectre', ops: '#B79CFF', dossier: '#5B3FD1' },
+  { role: '--code-bg', ops: '#07080A', dossier: '#0D0F12', note: 'always dark' },
+];
+const sizes = ['--fs-2xs', '--fs-xs', '--fs-sm', '--fs-base', '--fs-md', '--fs-lg', '--fs-xl', '--fs-2xl', '--fs-3xl'];
+const spaces = Array.from({ length: 10 }, (_, i) => `--space-${i + 1}`);
+const radii = ['--radius-sm', '--radius', '--radius-lg', '--radius-pill'];
+---
+
+<BaseLayout title="Styleguide" description="The dark-argus design system, rendered." noindex>
+  <meta slot="head" name="robots" content="noindex" />
+  <header class="section section--flush sg-hero bg-grid">
+    <div class="container stack" style="--flow: var(--space-5)">
+      <p class="section-code section-code--rule"><span>§00</span> System · v2 Operator Dossier</p>
+      <h1 class="display">Styleguide<span class="accent-text">.</span></h1>
+      <p class="lede">
+        Every token, utility and shared component, rendered live. Toggle the theme in the nav to check both. <span
+          class="voice voice--accent">Nothing here is decorative by accident.</span>
+      </p>
+      <nav aria-label="Styleguide sections" class="chips">
+        {
+          ['Colour', 'Type', 'Tone', 'Controls', 'Surfaces', 'Layout', 'Signals', 'Marks', 'Scales'].map((s, i) => (
+            <a class="chip" href={`#sg-${i + 1}`}>
+              §{String(i + 1).padStart(2, '0')} {s}
+            </a>
+          ))
+        }
+      </nav>
+    </div>
+  </header>
+
+  <!-- §01 colour -->
+  <section class="section" id="sg-1" aria-labelledby="sg-1-t">
+    <div class="container">
+      <header class="section-head">
+        <p class="section-code"><span>§01</span> Colour</p>
+        <h2 class="section-title" id="sg-1-t">Roles, not hex values</h2>
+        <p class="lede">Use the role. Ember (<code>--accent</code>) is a fill; ember text is <code>--accent-text</code>.</p>
+      </header>
+      <ul role="list" class="swatches">
+        {
+          colors.map((c) => (
+            <li class="swatch">
+              <span class="chipcolor" style={`background:var(${c.role})`} />
+              <span class="mono sw-name">{c.role}</span>
+              <span class="mono muted sw-hex">
+                ops {c.ops}
+                <br />
+                dossier {c.dossier}
+                {c.note && (
+                  <>
+                    <br />
+                    <em>{c.note}</em>
+                  </>
+                )}
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- §02 type -->
+  <section class="section section--alt" id="sg-2" aria-labelledby="sg-2-t">
+    <div class="container">
+      <header class="section-head">
+        <p class="section-code"><span>§02</span> Type</p>
+        <h2 class="section-title" id="sg-2-t">Archivo, Instrument Serif, JetBrains Mono</h2>
+      </header>
+      <div class="stack" style="--flow: var(--space-6)">
+        <div class="sg-row"><code class="sg-k">.display</code><p class="display">I watch.</p></div>
+        <div class="sg-row"><code class="sg-k">.display.display--lg</code><p class="display display--lg">I break.</p></div>
+        <div class="sg-row"><code class="sg-k">.display.display--md</code><p class="display display--md">I write up.</p></div>
+        <div class="sg-row"><code class="sg-k">.section-title</code><p class="section-title">Latest case files</p></div>
+        <div class="sg-row"><code class="sg-k">.title</code><p class="title">Puppet — inheriting a stranger's C2</p></div>
+        <div class="sg-row"><code class="sg-k">.card-title</code><p class="card-title">Secret Treaties — a knapsack that forgot to be hard</p></div>
+        <div class="sg-row">
+          <code class="sg-k">.lede</code>
+          <p class="lede">Security research, CTF writeups, pentest reports and lab notes. A hundred eyes on every system.</p>
+        </div>
+        <div class="sg-row">
+          <code class="sg-k">body</code>
+          <p style="max-width: var(--measure)">
+            Body copy is Archivo at 100% width. Anonymous FTP leaks a <a href="#sg-2">Sliver operator config</a>, so I
+            rewrite one line and inherit their C2. <strong>Strong</strong>, <em>emphasis</em> and <code>inline code</code>.
+          </p>
+        </div>
+        <div class="sg-row"><code class="sg-k">.voice</code><p class="voice" style="font-size: var(--fs-2xl)">see everything. miss nothing.</p></div>
+        <div class="sg-row">
+          <code class="sg-k">.eyebrow</code>
+          <div class="cluster" style="--cluster-gap: var(--space-5)">
+            <p class="eyebrow">Case file · HTB</p>
+            <p class="eyebrow eyebrow--dot tone-phosphor">Owned</p>
+            <p class="eyebrow eyebrow--accent">Next target</p>
+          </div>
+        </div>
+        <div class="sg-row"><code class="sg-k">.section-code</code><p class="section-code"><span>§03</span> Exploitation</p></div>
+        <div class="sg-row"><code class="sg-k">.label</code><p class="label">Kill chain · 7 steps</p></div>
+        <div class="sg-row"><code class="sg-k">.mono</code><p class="mono">nxc smb 10.1.44.236 -u '' -p ''</p></div>
+        <div class="sg-row"><code class="sg-k">.numeral</code><p class="numeral tone-ember">07</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §03 tone -->
+  <section class="section" id="sg-3" aria-labelledby="sg-3-t">
+    <div class="container">
+      <header class="section-head">
+        <p class="section-code"><span>§03</span> Tone</p>
+        <h2 class="section-title" id="sg-3-t">.tone-* sets --tone and --tone-text</h2>
+      </header>
+      <div class="stack" style="--flow: var(--space-5)">
+        {
+          ACCENTS.map((a) => (
+            <div class:list={['cluster', toneClass(a)]}>
+              <code class="sg-k">.{toneClass(a)}</code>
+              <span class="chip">chip</span>
+              <span class="chip chip--solid">chip--solid</span>
+              <span class="chip chip--dot">chip--dot</span>
+              <span class="chip chip--sm chip--dot">chip--sm</span>
+              <span class="status-dot" />
+              <span class="text-tone mono">.text-tone</span>
+            </div>
+          ))
+        }
+        <hr class="rule" />
+        <p class="eyebrow">Difficulty</p>
+        <div class="chips">
+          {DIFFICULTIES.map((d) => <span class:list={['chip chip--dot', toneClass(DIFFICULTY_ACCENT[d])]}>{d}</span>)}
+        </div>
+        <p class="eyebrow">Category</p>
+        <div class="chips">
+          {CATEGORIES.map((c) => <span class:list={['chip chip--outline', toneClass(CATEGORY_ACCENT[c])]}>{c}</span>)}
+        </div>
+        <p class="eyebrow">Tags (.chip--tag) and filters (aria-pressed)</p>
+        <div class="chips">
+          <a class="chip chip--tag tone-intel" href="#sg-3">#active-directory</a>
+          <a class="chip chip--tag tone-ember" href="#sg-3">#kerberos</a>
+          <button type="button" class="chip" aria-pressed="true">All</button>
+          <button type="button" class="chip" aria-pressed="false">Web</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §04 controls -->
+  <section class="section section--alt" id="sg-4" aria-labelledby="sg-4-t">
+    <div class="container">
+      <header class="section-head">
+        <p class="section-code"><span>§04</span> Controls</p>
+        <h2 class="section-title" id="sg-4-t">Buttons, links, keys, inputs</h2>
+      </header>
+      <div class="stack" style="--flow: var(--space-5)">
+        <div class="cluster">
+          <a class="btn btn--primary" href="#sg-4">Read the case file</a>
+          <a class="btn btn--ghost" href="#sg-4">All writeups</a>
+          <a class="btn btn--quiet" href="#sg-4">Quiet</a>
+          <a class="btn btn--primary btn--sm" href="#sg-4">btn--sm</a>
+          <a class="btn btn--ghost btn--lg" href="#sg-4">btn--lg</a>
+        </div>
+        <div class="cluster">
+          <button class="icon-btn" type="button" aria-label="Search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m15.5 15.5 5 5"></path></svg>
+          </button>
+          <a class="arrow-link" href="#sg-4">All writeups</a>
+          <a class="arrow-link arrow-link--back" href="#sg-4">Back</a>
+          <span>Press <kbd class="kbd">/</kbd> or <kbd class="kbd">⌘K</kbd> to search</span>
+        </div>
+        <div style="max-width: 28rem">
+          <label class="eyebrow" for="sg-input">.input</label>
+          <input class="input" id="sg-input" type="search" placeholder="Search research & writeups…" style="margin-top: var(--space-2)" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §05 surfaces -->
+  <section class="section" id="sg-5" aria-labelledby="sg-5-t">
+    <div class="container">
+      <header class="section-head">
+        <p class="section-code"><span>§05</span> Surfaces</p>
+        <h2 class="section-title" id="sg-5-t">Cards, panels, terminals</h2>
+      </header>
+      <div class="grid-12">
+        <article class="card span-md-6 span-4">
+          <p class="eyebrow">.card</p>
+          <h3 class="card-title" style="margin-top: var(--space-3)">Static card</h3>
+          <p class="soft" style="margin-top: var(--space-2)">Surface, 1px line, 14px radius. No hover.</p>
+        </article>
+        <article class="card span-md-6 span-4">
+          <p class="eyebrow eyebrow--dot tone-warn">Medium · Crypto</p>
+          <h3 class="card-title" style="margin-top: var(--space-3)"><a class="stretched" href="#sg-5">Card with .stretched link</a></h3>
+          <p class="soft" style="margin-top: var(--space-2)">Hover lifts; whole card is the link.</p>
+          <div class="chips raise" style="margin-top: var(--space-4)"><a class="chip chip--sm" href="#sg-3">.raise keeps me clickable</a></div>
+        </article>
+        <article class="card card--primary span-md-12 span-4">
+          <p class="eyebrow eyebrow--accent">Featured</p>
+          <h3 class="card-title" style="margin-top: var(--space-3)"><a class="stretched" href="#sg-5">.card--primary</a></h3>
+          <p class="soft" style="margin-top: var(--space-2)">Ember glow on hover. Use once per view.</p>
+        </article>
+
+        <div class="terminal span-7">
+          <div class="terminal-bar"><span class="terminal-dots"><i></i></span><span>recon.sh</span></div>
+          <pre class="terminal-body"><span class="p">$</span> nmap -sCV puppet.vl
+<span class="out">21/tcp  open  ftp     vsftpd 3.0.5 (anonymous)</span>
+<span class="p">$</span> get red_127.0.0.1.cfg
+<span class="hit">[+] operator config recovered</span><span class="caret" aria-hidden="true"></span></pre>
+        </div>
+        <div class="panel span-5" style="padding: var(--space-5)">
+          <p class="eyebrow" style="margin-bottom: var(--space-4)">.panel + .meta-row</p>
+          <dl class="meta-list">
+            <div class="meta-row"><dt>Platform</dt><dd>HTB Mini Pro Labs</dd></div>
+            <div class="meta-row"><dt>Difficulty</dt><dd>Hard</dd></div>
+            <div class="meta-row"><dt>Read</dt><dd>20 min</dd></div>
+            <div class="meta-row"><dt>CVE</dt><dd>CVE-2021-34527</dd></div>
+          </dl>
+        </div>
+        <div class="note-box span-12"><span class="label">Note</span><p>.note-box — dashed hairline aside for disclaimers and scope notes.</p></div>
+        <div class="panel span-12 sg-forced" data-theme="dossier">
+          <p class="eyebrow">[data-theme="dossier"] on any element forces a theme for that subtree</p>
+          <p class="title" style="margin-top: var(--space-2)">A light band inside the dark page</p>
+          <div class="cluster" style="margin-top: var(--space-4)">
+            <a class="btn btn--primary btn--sm" href="#sg-5">Primary</a>
+            <span class="chip chip--dot tone-phosphor">owned</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §06 layout -->
+  <section class="section section--alt" id="sg-6" aria-labelledby="sg-6-t">
+    <div class="container">
+      <header class="section-head">
+        <p class="section-code"><span>§06</span> Layout</p>
+        <h2 class="section-title" id="sg-6-t">.grid-12</h2>
+        <p class="lede">Children span 12 by default. <code>.span-N</code> from 60rem, <code>.span-md-N</code> from 40rem, <code>.start-N</code>.</p>
+      </header>
+      <div class="grid-12 sg-grid">
+        {Array.from({ length: 12 }, (_, i) => <div class="span-1 span-md-3">{i + 1}</div>)}
+        <div class="span-8">span-8</div>
+        <div class="span-4">span-4</div>
+        <div class="span-6 start-4">span-6 start-4</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §07 signals + motion -->
+  <section class="section" id="sg-7" aria-labelledby="sg-7-t">
+    <div class="container">
+      <header class="section-head">
+        <p class="section-code"><span>§07</span> Signals &amp; motion</p>
+        <h2 class="section-title" id="sg-7-t">.status-dot, .caret, .reveal</h2>
+      </header>
+      <div class="cluster" style="--cluster-gap: var(--space-6)">
+        <span class="cluster"><span class="status-dot"></span> live</span>
+        <span class="cluster tone-warn"><span class="status-dot"></span> in progress</span>
+        <span class="cluster tone-crit"><span class="status-dot status-dot--still"></span> status-dot--still</span>
+        <span class="mono">root@pm01:~# <span class="caret" aria-hidden="true"></span></span>
+      </div>
+      <div class="grid-12" style="margin-top: var(--space-7)">
+        {
+          [1, 2, 3].map((n) => (
+            <div class="card reveal span-4">
+              <p class="numeral">0{n}</p>
+              <p class="soft">.reveal — fades in on scroll (scroll-driven; static with reduced motion).</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- §08 marks -->
+  <section class="section section--alt" id="sg-8" aria-labelledby="sg-8-t">
+    <div class="container">
+      <header class="section-head">
+        <p class="section-code"><span>§08</span> Marks</p>
+        <h2 class="section-title" id="sg-8-t">The Argus eye</h2>
+      </header>
+      <div class="cluster" style="--cluster-gap: var(--space-7); align-items: center">
+        <EyeLogo size={24} />
+        <EyeLogo size={48} />
+        <EyeLogo size={96} track title="Argus eye (tracks the pointer)" />
+        <EyeSticker size="9rem" title="Eye in a lens" />
+        <EyeSticker size="6rem" closed track={false} />
+        <span class="cluster"><EyeIcon /> EyeIcon</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- §09 scales -->
+  <section class="section" id="sg-9" aria-labelledby="sg-9-t">
+    <div class="container">
+      <header class="section-head">
+        <p class="section-code"><span>§09</span> Scales</p>
+        <h2 class="section-title" id="sg-9-t">Size, space, radius</h2>
+      </header>
+      <div class="grid-12">
+        <div class="span-6 stack" style="--flow: var(--space-3)">
+          {
+            sizes.map((s) => (
+              <p class="sg-scale">
+                <code class="sg-k">{s}</code>
+                <span style={`font-size:var(${s});line-height:1.1`}>Aa</span>
+              </p>
+            ))
+          }
+        </div>
+        <div class="span-6 stack" style="--flow: var(--space-3)">
+          {
+            spaces.map((s) => (
+              <p class="sg-scale">
+                <code class="sg-k">{s}</code>
+                <span class="sg-bar" style={`width:var(${s})`} />
+              </p>
+            ))
+          }
+          <div class="cluster" style="margin-top: var(--space-5)">
+            {radii.map((r) => <span class="sg-radius mono" style={`border-radius:var(${r})`}>{r}</span>)}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .sg-hero {
+    padding-block: clamp(3rem, 2rem + 5vw, 7rem);
+  }
+  .sg-k {
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    color: var(--text-muted);
+  }
+  .sg-row {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: baseline;
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--line);
+  }
+  @media (max-width: 40rem) {
+    .sg-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2);
+    }
+  }
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+    gap: var(--space-4);
+  }
+  .swatch {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  .chipcolor {
+    display: block;
+    height: 4rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+  }
+  .sw-name {
+    font-size: var(--fs-sm);
+  }
+  .sw-hex {
+    font-size: var(--fs-2xs);
+    line-height: 1.6;
+  }
+  .sg-grid > div {
+    display: grid;
+    place-items: center;
+    min-height: 3rem;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-sm);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    color: var(--text-muted);
+  }
+  .sg-scale {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .sg-bar {
+    display: block;
+    height: 0.75rem;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+  .sg-radius {
+    display: inline-grid;
+    place-items: center;
+    width: 7rem;
+    height: 4rem;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    font-size: var(--fs-2xs);
+  }
+  .sg-forced {
+    padding: var(--space-6);
+    background: var(--bg);
+    color: var(--text);
+  }
+</style>

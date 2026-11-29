@@ -43,14 +43,16 @@ const csp = [
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <!-- render-blocking on purpose (≈400 bytes): sets the theme before paint -->
     <script is:inline src={withBase('/theme-init.js')}></script>
-    <meta name="theme-color" content="#0E0E13" />
+    <meta name="theme-color" content="#0A0B0D" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F3F0E8" media="(prefers-color-scheme: light)" />
     <meta name="color-scheme" content="dark light" />
     <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
 
+    <!-- Preload exactly 2 files: Archivo (display + body share one file) and JetBrains Mono. -->
+    <Font cssVariable="--font-body" />
     <Font cssVariable="--font-display" preload />
-    <Font cssVariable="--font-body" preload={[{ style: 'normal' }]} />
-    <Font cssVariable="--font-mono" />
-    <Font cssVariable="--font-script" />
+    <Font cssVariable="--font-mono" preload />
+    <Font cssVariable="--font-voice" />
 
     <Seo {...seo} />
     <slot name="head" />
@@ -66,6 +68,7 @@ const csp = [
 
     <script>
       import '@/scripts/theme';
+      import '@/scripts/nav';
       import '@/scripts/eye-track';
       import '@/scripts/search';
     </script>

@@ -1,11 +1,12 @@
 ---
 /**
- * The Argus eye. Static SVG; with `track`, /scripts/eye-track.ts moves the
- * iris group toward the cursor (off under reduced motion / touch-only).
- * The iris is clipped to the almond so it never spills over the lids.
+ * The Argus eye — fine line art. Strokes use currentColor, the pupil is
+ * ember (override with --eye-pupil). With `track`, /scripts/eye-track.ts
+ * nudges the iris toward the pointer (only with a fine pointer and
+ * prefers-reduced-motion: no-preference). The iris is clipped to the almond.
  *
- * variant "logo"    → dark almond, lime iris, outlined in the theme line color
- * variant "sticker" → bone almond, ink iris, lime pupil, ink outline
+ * variant "logo"    → almond + iris + pupil + three lashes (brand mark)
+ * variant "sticker" → same eye without lashes (inside EyeSticker's lens)
  */
 interface Props {
   size?: number | string;
@@ -15,10 +16,10 @@ interface Props {
   class?: string;
   variant?: 'logo' | 'sticker';
 }
-const { size = 46, track = false, title, class: cls = '', variant = 'logo' } = Astro.props;
+const { size = 32, track = false, title, class: cls = '', variant = 'logo' } = Astro.props;
 const uid = `eye-${crypto.randomUUID().slice(0, 8)}`;
 const w = typeof size === 'number' ? `${size}px` : size;
-const almond = 'M3 24C11 9 37 9 45 24 37 39 11 39 3 24Z';
+const almond = 'M3 24C10 13.5 16.8 10 24 10s14 3.5 21 14c-7 10.5-13.8 14-21 14S10 34.5 3 24Z';
 ---
 
 <svg
@@ -31,69 +32,63 @@ const almond = 'M3 24C11 9 37 9 45 24 37 39 11 39 3 24Z';
   aria-hidden={title ? undefined : 'true'}
   focusable="false"
   data-eye={track ? '' : undefined}
-  data-range="4.5"
+  data-range="2.6"
 >
   <defs>
     <clipPath id={`${uid}-clip`}><path d={almond}></path></clipPath>
   </defs>
-  <path class="sclera" d={almond}></path>
+  {variant === 'logo' && <path class="lash" d="M24 10V5.5M14.6 12.6l-2.2-3.7M33.4 12.6l2.2-3.7"></path>}
   <g clip-path={`url(#${uid}-clip)`}>
     <g data-eye-iris class="iris-group">
-      <circle class="iris" cx="24" cy="24" r={variant === 'logo' ? 9.5 : 10}></circle>
-      <circle class="pupil" cx="24" cy="24" r={variant === 'logo' ? 3.8 : 4}></circle>
-      <circle class="glint" cx={variant === 'logo' ? 27.2 : 28} cy={variant === 'logo' ? 20.8 : 20} r="1.9"></circle>
+      <circle class="iris" cx="24" cy="24" r="8.6"></circle>
+      <circle class="pupil" cx="24" cy="24" r="3.7"></circle>
+      <circle class="glint" cx="25.6" cy="22.4" r="1.05"></circle>
     </g>
   </g>
-  <!-- outline drawn last so it covers the clipped iris edge -->
   <path class="outline" d={almond}></path>
 </svg>
 
 <style>
   .argus-eye {
     display: inline-block;
-    overflow: visible;
     flex: none;
+    overflow: visible;
+    color: inherit;
   }
-  .outline {
+  .outline,
+  .iris,
+  .lash {
     fill: none;
-    stroke-width: 3.5;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
     stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
   }
-  .iris-group {
-    transition: transform 90ms linear;
+  /* non-scaling strokes stay ~1.6px at any size; thinner at large sizes */
+  .argus-eye {
+    --eye-stroke: 1.6px;
+  }
+  .outline,
+  .iris,
+  .lash {
+    stroke-width: var(--eye-stroke);
+  }
+  .pupil {
+    fill: var(--eye-pupil, var(--accent));
   }
   .glint {
-    fill: var(--c-bone);
-  }
-
-  /* logo */
-  .v-logo .sclera {
     fill: var(--bg);
   }
-  .v-logo .outline {
-    stroke: var(--line);
+  .iris-group {
+    transition: transform var(--dur) var(--ease-out);
   }
-  .v-logo .iris {
-    fill: var(--c-lime);
-    stroke: var(--line);
-    stroke-width: 3;
-  }
-  .v-logo .pupil {
-    fill: var(--c-void);
-  }
-
-  /* sticker */
-  .v-sticker .sclera {
-    fill: var(--c-bone);
-  }
-  .v-sticker .outline {
-    stroke: var(--c-ink);
-    stroke-width: 3;
-  }
-  .v-sticker .iris {
-    fill: var(--c-ink);
-  }
-  .v-sticker .pupil {
-    fill: var(--c-lime);
+  @media (forced-colors: active) {
+    .pupil {
+      fill: CanvasText;
+    }
+    .glint {
+      fill: Canvas;
+    }
   }
 </style>

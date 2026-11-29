@@ -6,6 +6,13 @@ platform: CSAW CTF 2026 Quals
 category: crypto
 difficulty: medium
 tags: [crypto, lattice, lll, knapsack, merkle-hellman, subset-sum]
+chain:
+  - { phase: 'Recon', label: 'The pubkey header admits it: Merkle-Hellman, 72-bit blocks' }
+  - { phase: 'Weakness', label: 'Knapsack density is low enough for a lattice attack' }
+  - { phase: 'Exploit', label: 'Build the CJLOSS lattice and let LLL hunt short vectors' }
+  - { phase: 'Foothold', label: 'Four of the seven blocks fall to plain LLL' }
+  - { phase: 'Escalation', label: 'BKZ, shuffled columns and a bigger M break the last three' }
+  - { phase: 'Flag', label: 'All seven blocks decode; the flag is the writeup' }
 ---
 
 > [!NOTE]

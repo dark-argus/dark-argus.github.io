@@ -1,6 +1,8 @@
 /**
- * Cursor-tracking eyes. Every <svg data-eye> moves its [data-eye-iris]
- * group toward the pointer, clamped to `data-range` SVG units.
+ * Cursor-tracking eyes. Every <svg data-eye> nudges its [data-eye-iris]
+ * group toward the pointer, clamped to `data-range` SVG units. Movement is
+ * written as a CSS transform so the component's transition smooths it —
+ * the effect is deliberately subtle (a glance, not a stare).
  *
  * Off when: prefers-reduced-motion, or the device has no hover-capable
  * pointer (touch) — the eyes simply look straight ahead.
@@ -17,7 +19,7 @@ let frame = 0;
 function collect() {
   eyes = [...document.querySelectorAll<SVGSVGElement>('svg[data-eye]')].flatMap((svg) => {
     const iris = svg.querySelector<SVGGElement>('[data-eye-iris]');
-    return iris ? [{ svg, iris, range: Number(svg.dataset.range ?? 8) }] : [];
+    return iris ? [{ svg, iris, range: Number(svg.dataset.range ?? 3) }] : [];
   });
 }
 
@@ -29,10 +31,11 @@ function update() {
     const dx = px - (r.left + r.width / 2);
     const dy = py - (r.top + r.height / 2);
     const dist = Math.hypot(dx, dy) || 1;
-    // ease in over ~300px so eyes near the cursor don't jitter at full range
-    const k = Math.min(1, dist / 300) * range;
-    // vertical travel is shorter — the almond is wider than tall
-    iris.setAttribute('transform', `translate(${((dx / dist) * k).toFixed(2)} ${((dy / dist) * k * 0.6).toFixed(2)})`);
+    // ease in over ~400px so eyes near the cursor don't jitter at full range
+    const k = Math.min(1, dist / 400) * range;
+    // vertical travel is shorter — the almond is wider than tall.
+    // CSS px on an SVG child = user units, so this matches the viewBox.
+    iris.style.transform = `translate(${((dx / dist) * k).toFixed(2)}px, ${((dy / dist) * k * 0.55).toFixed(2)}px)`;
   }
 }
 
@@ -43,7 +46,7 @@ function onMove(e: PointerEvent) {
 }
 
 function reset() {
-  for (const { iris } of eyes) iris.removeAttribute('transform');
+  for (const { iris } of eyes) iris.style.removeProperty('transform');
 }
 
 function sync() {

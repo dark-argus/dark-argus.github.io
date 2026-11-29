@@ -17,7 +17,7 @@ const localFont = (
   name: string,
   cssVariable: string,
   fallbacks: string[],
-  variants: { src: string; weight: string | number; style?: 'normal' | 'italic' }[],
+  variants: { src: string; weight: string | number; style?: 'normal' | 'italic'; stretch?: string }[],
 ) => ({
   provider: fontProviders.local(),
   name,
@@ -26,9 +26,14 @@ const localFont = (
   // "swap" + Astro's metric-matched fallbacks keeps CLS at ~0.
   display: 'swap' as const,
   options: {
-    variants: variants.map((v) => ({ src: [v.src], weight: v.weight, style: v.style ?? 'normal' })) as [
-      { src: [string]; weight: string | number; style: 'normal' | 'italic' },
-      ...{ src: [string]; weight: string | number; style: 'normal' | 'italic' }[],
+    variants: variants.map((v) => ({
+      src: [v.src],
+      weight: v.weight,
+      style: v.style ?? 'normal',
+      ...(v.stretch ? { stretch: v.stretch } : {}),
+    })) as [
+      { src: [string]; weight: string | number; style: 'normal' | 'italic'; stretch?: string },
+      ...{ src: [string]; weight: string | number; style: 'normal' | 'italic'; stretch?: string }[],
     ],
   },
 });
@@ -41,8 +46,8 @@ export default defineConfig({
 
   integrations: [
     mdx(),
-    // /search/ is noindex + disallowed in robots.txt, keep it out of the sitemap too
-    sitemap({ filter: (page) => !/\/search\/?$/.test(new URL(page).pathname) }),
+    // /search/ and /styleguide/ are noindex, keep them out of the sitemap too
+    sitemap({ filter: (page) => !/\/(search|styleguide)\/?$/.test(new URL(page).pathname) }),
   ],
 
   markdown: {
@@ -57,15 +62,20 @@ export default defineConfig({
   },
 
   fonts: [
-    localFont('Anton', '--font-display', ['Impact', 'Arial Narrow', 'sans-serif'], [
-      { src: './src/assets/fonts/anton-400.woff2', weight: 400 },
+    // Archivo variable (wght 100–900 + wdth 62–125) — display, UI and body.
+    // --font-display and --font-body point at the same files; only one
+    // download happens. Declaring `stretch` lets CSS `font-stretch` drive wdth.
+    localFont('Archivo', '--font-display', ['Arial', 'Helvetica Neue', 'sans-serif'], [
+      { src: './src/assets/fonts/archivo-var-wdth.woff2', weight: '100 900', stretch: '62% 125%' },
     ]),
-    localFont('Caveat', '--font-script', ['Comic Sans MS', 'cursive'], [
-      { src: './src/assets/fonts/caveat-600.woff2', weight: 600 },
+    localFont('Archivo', '--font-body', ['system-ui', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'], [
+      { src: './src/assets/fonts/archivo-var-wdth.woff2', weight: '100 900', stretch: '62% 125%' },
+      { src: './src/assets/fonts/archivo-var-italic.woff2', weight: '100 900', style: 'italic' },
     ]),
-    localFont('DM Sans', '--font-body', ['system-ui', 'Segoe UI', 'Roboto', 'sans-serif'], [
-      { src: './src/assets/fonts/dm-sans-var.woff2', weight: '100 1000' },
-      { src: './src/assets/fonts/dm-sans-var-italic.woff2', weight: '100 1000', style: 'italic' },
+    // Instrument Serif — the "voice" accent (italic), never body text.
+    localFont('Instrument Serif', '--font-voice', ['Iowan Old Style', 'Georgia', 'serif'], [
+      { src: './src/assets/fonts/instrument-serif-italic.woff2', weight: 400, style: 'italic' },
+      { src: './src/assets/fonts/instrument-serif-regular.woff2', weight: 400 },
     ]),
     localFont('JetBrains Mono', '--font-mono', ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'], [
       { src: './src/assets/fonts/jetbrains-mono-var.woff2', weight: '100 800' },

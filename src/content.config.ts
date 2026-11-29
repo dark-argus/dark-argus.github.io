@@ -55,6 +55,14 @@ const writeups = defineCollection({
     platform: z.string().trim().min(2).max(60),
     category: z.enum(CATEGORIES),
     difficulty: z.enum(DIFFICULTIES),
+    /**
+     * Kill chain, in order — rendered as the stepper on the post and as the
+     * chain bar on cards. e.g. { phase: 'Recon', label: 'Anonymous FTP leaks a Sliver config' }
+     */
+    chain: z
+      .array(z.object({ phase: z.string().trim().min(2).max(24), label: z.string().trim().min(2).max(80) }))
+      .max(8)
+      .optional(),
   }),
 });
 

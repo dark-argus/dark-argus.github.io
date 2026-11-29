@@ -186,7 +186,7 @@
 .prose .callout--important {
   --callout: var(--c-violet);
 }
-[data-theme='paper'] .prose .callout {
+[data-theme='dossier'] .prose .callout {
   /* lime/cyan borders are too faint on paper: ink frame + colored shadow */
   border-color: var(--c-ink);
   box-shadow: 5px 5px 0 var(--callout);

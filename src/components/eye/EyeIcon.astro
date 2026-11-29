@@ -1,5 +1,5 @@
 ---
-/** Small outline eye glyph (bullets, tag markers, ticker separators). Inherits currentColor. */
+/** Small line-art eye glyph (bullets, tag markers, separators). Inherits currentColor. */
 interface Props {
   size?: string;
   class?: string;
@@ -8,8 +8,13 @@ const { size = '1.1em', class: cls = '' } = Astro.props;
 ---
 
 <svg class:list={['eye-icon', cls]} viewBox="0 0 48 48" width={size} height={size} aria-hidden="true" focusable="false">
-  <path d="M4 24C12 10 36 10 44 24 36 38 12 38 4 24Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"></path>
-  <circle cx="24" cy="24" r="8" fill="currentColor"></circle>
+  <path
+    d="M3 24C10 13.5 16.8 10 24 10s14 3.5 21 14c-7 10.5-13.8 14-21 14S10 34.5 3 24Z"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="3.2"
+    stroke-linejoin="round"></path>
+  <circle cx="24" cy="24" r="6.5" fill="currentColor"></circle>
 </svg>
 
 <style>
