@@ -139,6 +139,12 @@ const cols: { id: string; title: string; links: { href: string; label: string; m
     font-size: var(--fs-sm);
     text-decoration: none;
   }
+  @media (pointer: coarse) {
+    .cols a {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
+  }
   @media (hover: hover) {
     .cols a:hover {
       color: var(--text);
@@ -255,6 +261,24 @@ const cols: { id: string; title: string; links: { href: string; label: string; m
     }
     .legal {
       flex-basis: 100%;
+    }
+  }
+  /* up to 64rem the sign + egg wrap under the legal line, at the left edge:
+     make that wrap deterministic and anchor the message to the row, not the egg */
+  @media (max-width: 64rem) {
+    .legal {
+      flex-basis: 100%;
+    }
+    .bottom {
+      position: relative;
+    }
+    .egg {
+      position: static;
+    }
+    .egg-msg {
+      left: 0;
+      right: auto;
+      max-width: 100%;
     }
   }
 </style>

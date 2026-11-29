@@ -225,7 +225,15 @@ const fix = `mailto:${SITE.author.email}?subject=${enc(`Correction: ${title}`)}&
     letter-spacing: var(--tracking-tight);
   }
   .author-name a {
+    position: relative;
     text-decoration: none;
+  }
+  @media (pointer: coarse) {
+    .author-name a::after {
+      content: '';
+      position: absolute;
+      inset: min(0px, calc((100% - 2.75rem) / 2)) 0;
+    }
   }
   @media (hover: hover) {
     .author-name a:hover {

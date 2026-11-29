@@ -262,9 +262,10 @@ const pad = (n: number) => String(n).padStart(2, '0');
       transform: scaleX(0);
     }
   }
+  /* dim start state still clears 3:1 for large text (≈3.5 ops / 3.2 dossier) */
   @keyframes num-on {
     from {
-      color: var(--line-strong);
+      color: color-mix(in srgb, var(--text-muted) 75%, transparent);
     }
   }
 </style>

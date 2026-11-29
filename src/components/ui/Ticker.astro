@@ -117,6 +117,16 @@ const seconds = Math.max(40, run.length * 3.2);
     color: var(--text);
     text-decoration: none;
   }
+  @media (pointer: coarse) {
+    .group a {
+      position: relative;
+    }
+    .group a::after {
+      content: '';
+      position: absolute;
+      inset: min(0px, calc((100% - 2.75rem) / 2));
+    }
+  }
   /* every other topic hollow, so the band has rhythm without colour */
   .group li:nth-child(even) a {
     color: transparent;
@@ -169,6 +179,19 @@ const seconds = Math.max(40, run.length * 3.2);
   }
   .mq-list .chips {
     margin: 0;
+  }
+  @media (pointer: coarse) {
+    .mq-list .chips {
+      row-gap: var(--space-4);
+    }
+    .mq-list .chip {
+      position: relative;
+    }
+    .mq-list .chip::after {
+      content: '';
+      position: absolute;
+      inset: min(0px, calc((100% - 2.75rem) / 2)) 0;
+    }
   }
   .n {
     opacity: 0.7;

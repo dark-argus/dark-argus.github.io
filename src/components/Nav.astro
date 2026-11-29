@@ -111,15 +111,18 @@ const isActive = (href: string) => path.startsWith(href);
       backdrop-filter: saturate(1.4) blur(14px);
     }
   }
-  /* The bottom hairline fades in once the page scrolls (colour only). */
-  @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
-    .nav {
-      animation: nav-edge linear both;
-    }
-    /* separate rule: stops the minifier folding the timeline into the shorthand (Chromium rejects that) */
-    :where(.nav).nav {
-      animation-timeline: scroll(root block);
-      animation-range: 0px 96px;
+  /* The bottom hairline fades in once the page scrolls (colour only).
+     Static hairline under reduced motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+      .nav {
+        animation: nav-edge linear both;
+      }
+      /* separate rule: stops the minifier folding the timeline into the shorthand (Chromium rejects that) */
+      :where(.nav).nav {
+        animation-timeline: scroll(root block);
+        animation-range: 0px 96px;
+      }
     }
   }
   @keyframes nav-edge {
@@ -154,6 +157,7 @@ const isActive = (href: string) => path.startsWith(href);
     font-stretch: var(--wdth-wide);
     letter-spacing: -0.03em;
     line-height: 1;
+    white-space: nowrap;
   }
 
   .links {
@@ -383,8 +387,13 @@ const isActive = (href: string) => path.startsWith(href);
     }
   }
   @media (max-width: 22rem) {
+    /* 320px: brand + three 44px buttons must share one row without wrapping "dark-argus" */
+    .brand {
+      gap: 0.45rem;
+    }
     .wordmark {
-      font-size: 1.0625rem;
+      font-size: 1rem;
+      font-stretch: 112%;
     }
     .actions {
       gap: var(--space-1);

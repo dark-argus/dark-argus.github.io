@@ -22,6 +22,8 @@ const suggestions = tagCounts(await getAllPosts())
   .slice(0, 6)
   .map((t) => t.tag);
 const dialog = variant === 'dialog';
+// The dialog has its own h2, so its block labels are h3; on /search/ they sit under the page h1.
+const H = dialog ? 'h3' : 'h2';
 ---
 
 <div class:list={['search-ui', `is-${variant}`]} data-search-ui data-state="idle" data-limit={dialog ? 8 : 20}>
@@ -65,7 +67,7 @@ const dialog = variant === 'dialog';
   <div class="sq-idle" data-search-idle>
     <section class="sq-block" data-search-recent hidden aria-labelledby={`${id}-recent`}>
       <div class="sq-block-head">
-        <h3 class="sq-label" id={`${id}-recent`}>Recent</h3>
+        <H class="sq-label" id={`${id}-recent`}>Recent</H>
         <button type="button" class="sq-clear" data-search-recent-clear>
           Clear<span class="visually-hidden"> recent searches</span>
         </button>
@@ -73,7 +75,7 @@ const dialog = variant === 'dialog';
       <ul class="sq-recent" role="list" data-search-recent-list></ul>
     </section>
     <section class="sq-block" aria-labelledby={`${id}-try`}>
-      <h3 class="sq-label" id={`${id}-try`}>Try</h3>
+      <H class="sq-label" id={`${id}-try`}>Try</H>
       <ul class="chips sq-try" role="list">
         {
           suggestions.map((t) => (

@@ -62,7 +62,7 @@ const { tag, variant = 'outline', size = 'md', count, class: cls = '' } = Astro.
     .tag-chip::before {
       content: '';
       position: absolute;
-      inset: -0.5rem -0.15rem;
+      inset: min(0px, calc((100% - 2.75rem) / 2)) min(-0.15rem, calc((100% - 2.75rem) / 2));
     }
   }
 </style>

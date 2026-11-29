@@ -49,6 +49,12 @@ if (imgs.length && typeof HTMLDialogElement === 'function') {
     const t = e.target as HTMLElement;
     if (t === dialog || t.classList.contains('zoom-stage') || t.classList.contains('zoom-bar') || t === cap) dialog.close();
   });
+  // Keep Tab inside the dialog: cycle 1:1 ↔ Close instead of leaving for the page/body.
+  dialog.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    e.preventDefault();
+    (document.activeElement === sizeBtn ? closeBtn : sizeBtn).focus();
+  });
   dialog.addEventListener('close', () => {
     big.removeAttribute('src');
     opener?.focus();
