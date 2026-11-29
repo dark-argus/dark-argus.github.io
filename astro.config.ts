@@ -18,13 +18,17 @@ const localFont = (
   cssVariable: string,
   fallbacks: string[],
   variants: { src: string; weight: string | number; style?: 'normal' | 'italic'; stretch?: string }[],
+  display: 'swap' | 'optional' = 'swap',
 ) => ({
   provider: fontProviders.local(),
   name,
   cssVariable,
   fallbacks,
-  // "swap" + Astro's metric-matched fallbacks keeps CLS at ~0.
-  display: 'swap' as const,
+  // "swap" + Astro's metric-matched fallbacks is fine for mono/serif. Archivo
+  // uses "optional": no system font can stand in for its 112–125% wide display
+  // cut, so swapping late re-wraps headlines (measured CLS 0.03–0.08 on slow
+  // first visits). It's preloaded, so it almost always makes the block window.
+  display,
   options: {
     variants: variants.map((v) => ({
       src: [v.src],
@@ -67,11 +71,11 @@ export default defineConfig({
     // download happens. Declaring `stretch` lets CSS `font-stretch` drive wdth.
     localFont('Archivo', '--font-display', ['Arial', 'Helvetica Neue', 'sans-serif'], [
       { src: './src/assets/fonts/archivo-var-wdth.woff2', weight: '100 900', stretch: '62% 125%' },
-    ]),
+    ], 'optional'),
     localFont('Archivo', '--font-body', ['system-ui', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'], [
       { src: './src/assets/fonts/archivo-var-wdth.woff2', weight: '100 900', stretch: '62% 125%' },
       { src: './src/assets/fonts/archivo-var-italic.woff2', weight: '100 900', style: 'italic' },
-    ]),
+    ], 'optional'),
     // Instrument Serif — the "voice" accent (italic), never body text.
     localFont('Instrument Serif', '--font-voice', ['Iowan Old Style', 'Georgia', 'serif'], [
       { src: './src/assets/fonts/instrument-serif-italic.woff2', weight: 400, style: 'italic' },
@@ -81,6 +85,12 @@ export default defineConfig({
       { src: './src/assets/fonts/jetbrains-mono-var.woff2', weight: '100 800' },
     ]),
   ],
+
+  build: {
+    // ~22 KB gz of CSS across ~7 files was render-blocking on mobile (LCP 2.1–2.7s).
+    // Inlining is CSP-safe: style-src already allows 'unsafe-inline' for Shiki.
+    inlineStylesheets: 'always',
+  },
 
   vite: {
     build: {
