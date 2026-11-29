@@ -1,0 +1,138 @@
+---
+/**
+ * Closing CTA: RSS (with a copy button, revealed by src/scripts/copy.ts so
+ * no-JS visitors never see a dead control) + a way back into the latest post.
+ */
+import { withBase, absoluteUrl } from '@/lib/url';
+import { postPath, type Writeup } from '@/lib/posts';
+
+interface Props {
+  latest?: Writeup;
+}
+const { latest } = Astro.props;
+const feed = absoluteUrl('/rss.xml', Astro.site);
+---
+
+<section class="section closing" aria-labelledby="closing-title">
+  <div class="container c-grid">
+    <div class="c-lead">
+      <p class="section-code"><span>§06</span> Subscribe</p>
+      <h2 id="closing-title" class="c-title">Catch the next one.</h2>
+      <p class="lede">
+        New case files land in the feed the day they're published. Any RSS reader works, nothing to sign up for.
+      </p>
+    </div>
+
+    <div class="c-actions">
+      <div class="feed" data-copy-scope>
+        <p class="feed-k mono" id="feed-label">RSS feed</p>
+        <div class="feed-row">
+          <a class="feed-url mono" href={withBase('/rss.xml')} aria-describedby="feed-label">{feed}</a>
+          <button class="btn btn--ghost btn--sm feed-copy" type="button" data-copy={feed} hidden>Copy</button>
+        </div>
+      </div>
+      {
+        latest && (
+          <a class="btn btn--primary btn--lg c-start" href={withBase(postPath(latest))}>
+            Start with the latest case file
+          </a>
+        )
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  import '@/scripts/copy';
+</script>
+
+<style>
+  .closing {
+    position: relative;
+    overflow: clip;
+    isolation: isolate;
+  }
+  .c-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(2rem, 1rem + 3vw, 4rem);
+  }
+  @media (min-width: 60rem) {
+    .c-grid {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: end;
+    }
+  }
+  .c-lead {
+    display: grid;
+    gap: var(--space-5);
+  }
+  .c-title {
+    margin: 0;
+    font-family: var(--ff-display);
+    font-size: var(--fs-3xl);
+    font-weight: var(--fw-black);
+    font-stretch: var(--wdth-display);
+    letter-spacing: var(--tracking-display);
+    line-height: 0.95;
+  }
+  .c-actions {
+    grid-template-columns: minmax(0, 1fr);
+    display: grid;
+    gap: var(--space-5);
+  }
+  .feed {
+    grid-template-columns: minmax(0, 1fr);
+    display: grid;
+    gap: var(--space-2);
+  }
+  .feed-k {
+    margin: 0;
+    font-size: var(--fs-2xs);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .feed-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.3rem 0.3rem 0.3rem 1rem;
+    border: var(--hairline-strong);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+  }
+  .feed-url {
+    flex: 1;
+    min-width: 0;
+    display: block;
+    line-height: 2.75rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--fs-xs);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .feed-url:focus-visible {
+    outline-offset: 2px;
+  }
+  .feed-copy {
+    flex: none;
+  }
+  .feed-copy[data-state='copied'] {
+    border-color: var(--phosphor);
+    color: var(--phosphor);
+  }
+  .c-start {
+    justify-self: start;
+  }
+  @media (max-width: 30rem) {
+    .c-start {
+      justify-self: stretch;
+      white-space: normal;
+      text-align: center;
+    }
+  }
+
+</style>

@@ -1,0 +1,110 @@
+---
+/**
+ * Build-time counters, straight from the content collections. Nothing here
+ * is typed by hand, so it can never drift from the archive.
+ */
+import { isoDate, type Writeup } from '@/lib/posts';
+import { homeStats } from '@/data/home';
+
+interface Props {
+  writeups: Writeup[];
+}
+const s = homeStats(Astro.props.writeups);
+const newest = s.newest;
+const day = newest?.toLocaleDateString('en-US', { month: 'short', day: '2-digit', timeZone: 'UTC' });
+const year = newest?.getUTCFullYear();
+
+const items: { value: string | number; label: string; datetime?: string }[] = [
+  { value: s.writeups, label: s.writeups === 1 ? 'Case file' : 'Case files' },
+  { value: s.platforms, label: s.platforms === 1 ? 'Platform' : 'Platforms' },
+  { value: s.steps, label: 'Chain steps logged' },
+  { value: s.cves, label: s.cves === 1 ? 'CVE cited' : 'CVEs cited' },
+];
+---
+
+<dl class="stats" aria-label="Archive at a glance">
+  {
+    items.map((it) => (
+      <div class="stat">
+        <dt class="k">{it.label}</dt>
+        <dd class="v">{String(it.value).padStart(2, '0')}</dd>
+      </div>
+    ))
+  }
+  {
+    newest && (
+      <div class="stat stat--date">
+        <dt class="k">Latest drop, {year}</dt>
+        <dd class="v">
+          <time datetime={isoDate(newest)}>{day}</time>
+        </dd>
+      </div>
+    )
+  }
+</dl>
+
+<style>
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    border-top: var(--hairline-strong);
+  }
+  @media (min-width: 40rem) {
+    .stats {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+  .stat {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding: clamp(1rem, 0.75rem + 1vw, 1.75rem) clamp(0.75rem, 0.5rem + 1vw, 1.5rem) clamp(1.25rem, 1rem + 1vw, 2rem);
+    border-bottom: var(--hairline);
+  }
+  /* Scoped selectors carry an attribute per compound, so keep each
+     breakpoint's border/padding rules self-contained instead of overriding. */
+  @media (max-width: 39.99rem) {
+    .stat:nth-child(odd) {
+      padding-left: 0;
+    }
+    .stat:nth-child(even) {
+      border-left: var(--hairline);
+    }
+    .stat--date {
+      grid-column: 1 / -1;
+      border-bottom: 0;
+    }
+  }
+  @media (min-width: 40rem) {
+    .stat:first-child {
+      padding-left: 0;
+    }
+    .stat:not(:first-child) {
+      border-left: var(--hairline);
+    }
+  }
+  .v {
+    margin: 0;
+    font-family: var(--ff-display);
+    font-size: clamp(2rem, 1.4rem + 2.4vw, 3.75rem);
+    font-weight: var(--fw-heavy);
+    font-stretch: var(--wdth-wide);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--tracking-display);
+    line-height: 1;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .stat--date .v {
+    color: var(--accent-text);
+  }
+  .k {
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+</style>

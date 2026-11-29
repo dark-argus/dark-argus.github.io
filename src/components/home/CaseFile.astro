@@ -1,0 +1,231 @@
+---
+/**
+ * §01 — the latest writeup as a dossier. The title shares
+ * `view-transition-name: post-<id>` with the post <h1>, so it morphs on click.
+ */
+import KillChain from './KillChain.astro';
+import CveBadge from '../ui/CveBadge.astro';
+import { withBase } from '@/lib/url';
+import { formatDate, isoDate, postPath, readingTime, type Writeup } from '@/lib/posts';
+import { CATEGORY_ACCENT, DIFFICULTY_ACCENT, DIFFICULTY_LEVEL, toneClass } from '@/lib/taxonomy';
+
+interface Props {
+  post: Writeup;
+  index: number;
+}
+const { post, index } = Astro.props;
+const d = post.data;
+const href = withBase(postPath(post));
+const level = DIFFICULTY_LEVEL[d.difficulty];
+---
+
+<section class="section casefile" aria-labelledby="case-title">
+  <div class="container">
+    <p class="section-code section-code--rule"><span>§01</span> Latest case file</p>
+
+    <article class="dossier reveal">
+      <header class="d-head">
+        <span class="mono d-no">No. {String(index).padStart(3, '0')}</span>
+        <span class="mono d-state"><span class="status-dot status-dot--still" aria-hidden="true"></span> Closed, owned</span>
+      </header>
+
+      <div class="d-main">
+        <div class="d-lead">
+          <h2 id="case-title" class="d-title" style={`view-transition-name: post-${post.id}`}>
+            <a href={href}>{d.title}</a>
+          </h2>
+          <p class="d-summary">{d.summary}</p>
+          <a class="btn btn--primary" href={href} aria-label={`Read the case file: ${d.title}`}>Read the case file</a>
+        </div>
+
+        <dl class="meta-list d-meta">
+          <div class="meta-row"><dt>Platform</dt><dd>{d.platform}</dd></div>
+          <div class="meta-row">
+            <dt>Category</dt>
+            <dd class={toneClass(CATEGORY_ACCENT[d.category])}><span class="text-tone">{d.category}</span></dd>
+          </div>
+          <div class="meta-row">
+            <dt>Difficulty</dt>
+            <dd class:list={['diff', toneClass(DIFFICULTY_ACCENT[d.difficulty])]}>
+              <span class="meter" aria-hidden="true">
+                {[1, 2, 3, 4].map((n) => <i class:list={{ on: n <= level }} />)}
+              </span>
+              <span class="text-tone">{d.difficulty}</span>
+            </dd>
+          </div>
+          <div class="meta-row"><dt>Filed</dt><dd><time datetime={isoDate(d.date)}>{formatDate(d.date)}</time></dd></div>
+          <div class="meta-row"><dt>Read time</dt><dd>{readingTime(post)} min</dd></div>
+          {
+            d.cve?.length ? (
+              <div class="meta-row">
+                <dt>CVE</dt>
+                <dd class="cves">
+                  {d.cve.map((id) => (
+                    <CveBadge id={id} size="sm" />
+                  ))}
+                </dd>
+              </div>
+            ) : null
+          }
+        </dl>
+      </div>
+
+      {
+        d.chain?.length ? (
+          <div class="d-chain">
+            <p class="d-chain-k mono">
+              Kill chain <span class="muted">{d.chain.length} steps</span>
+            </p>
+            <KillChain chain={d.chain} label={`Kill chain for ${d.title}`} />
+          </div>
+        ) : null
+      }
+    </article>
+  </div>
+</section>
+
+<style>
+  .casefile .section-code {
+    margin-bottom: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  }
+  .dossier {
+    position: relative;
+    border: var(--hairline-strong);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    overflow: clip;
+  }
+  /* folder-tab corner cut, drawn with a hairline */
+  .d-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-5);
+    padding: var(--space-4) clamp(1.25rem, 0.75rem + 2vw, 2.5rem);
+    border-bottom: var(--hairline);
+    font-size: var(--fs-2xs);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .d-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    color: var(--text-soft);
+  }
+  .d-state .status-dot {
+    background: var(--accent);
+  }
+
+  .d-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(2rem, 1rem + 3vw, 3.5rem);
+    padding: clamp(1.5rem, 1rem + 3vw, 3.5rem) clamp(1.25rem, 0.75rem + 2vw, 2.5rem);
+  }
+  @media (min-width: 60rem) {
+    .d-main {
+      grid-template-columns: minmax(0, 7fr) minmax(16rem, 4fr);
+      align-items: start;
+    }
+  }
+  .d-lead {
+    display: grid;
+    gap: var(--space-5);
+    justify-items: start;
+  }
+  .d-title {
+    margin: 0;
+    font-family: var(--ff-display);
+    font-size: clamp(2rem, 1.1rem + 3.6vw, 4.5rem);
+    font-weight: var(--fw-black);
+    font-stretch: var(--wdth-wide);
+    letter-spacing: var(--tracking-display);
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+  .d-title a {
+    text-decoration: none;
+    background-image: linear-gradient(var(--accent), var(--accent));
+    background-size: 0 2px;
+    background-position: 0 92%;
+    background-repeat: no-repeat;
+  }
+  @media (hover: hover) {
+    .d-title a:hover {
+      background-size: 100% 2px;
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .d-title a {
+      transition: background-size var(--dur-slow) var(--ease-out);
+    }
+  }
+  .d-summary {
+    margin: 0;
+    max-width: 60ch;
+    font-size: var(--fs-md);
+    line-height: 1.6;
+    color: var(--text-soft);
+  }
+
+  .d-meta {
+    gap: var(--space-3);
+    padding-top: var(--space-2);
+  }
+  @media (min-width: 60rem) {
+    .d-meta {
+      padding: var(--space-5) 0 0 clamp(1.5rem, 1rem + 1.5vw, 2.5rem);
+      border-left: var(--hairline);
+    }
+  }
+  .d-meta .meta-row {
+    font-size: var(--fs-xs);
+  }
+  .diff {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .meter {
+    display: inline-flex;
+    gap: 3px;
+  }
+  .meter i {
+    width: 5px;
+    height: 0.9em;
+    border-radius: 1px;
+    border: 1px solid var(--tone);
+  }
+  .meter i.on {
+    background: var(--tone);
+  }
+  .cves {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+
+  .d-chain {
+    padding: clamp(1.5rem, 1rem + 2vw, 2.5rem) clamp(1.25rem, 0.75rem + 2vw, 2.5rem) clamp(1.75rem, 1rem + 3vw, 3rem);
+    border-top: var(--hairline);
+    background: var(--bg-raise);
+  }
+  .d-chain-k {
+    display: flex;
+    gap: 1em;
+    margin: 0 0 var(--space-6);
+    font-size: var(--fs-2xs);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--text-soft);
+  }
+  .d-chain :global(.kc-node) {
+    background: var(--bg-raise);
+  }
+  .d-chain :global(.is-last .kc-node) {
+    background: var(--accent);
+  }
+</style>

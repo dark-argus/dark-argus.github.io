@@ -1,0 +1,148 @@
+---
+/**
+ * Kill-chain stepper from a writeup's `chain` frontmatter. A numbered
+ * horizontal track from 64rem up, a vertical rail below. The final step is
+ * marked "owned" in text, not just colour.
+ */
+import type { Writeup } from '@/lib/posts';
+
+interface Props {
+  chain: NonNullable<Writeup['data']['chain']>;
+  label?: string;
+}
+const { chain, label = 'Kill chain' } = Astro.props;
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<ol class="kc" aria-label={label} style={`--n: ${chain.length}`}>
+  {
+    chain.map((step, i) => (
+      <li class:list={['kc-step', { 'is-last': i === chain.length - 1 }]}>
+        <span class="kc-node" aria-hidden="true">
+          {pad(i + 1)}
+        </span>
+        <span class="kc-phase">
+          {step.phase}
+          {i === chain.length - 1 && <span class="kc-owned">owned</span>}
+        </span>
+        <span class="kc-label">{step.label}</span>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .kc {
+    --node: 2.25rem;
+    position: relative;
+    display: grid;
+    gap: var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .kc-step {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--node) minmax(0, 1fr);
+    column-gap: var(--space-4);
+    row-gap: var(--space-1);
+    align-items: start;
+  }
+  /* vertical rail between nodes */
+  .kc-step:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--node) / 2);
+    top: var(--node);
+    bottom: calc(-1 * var(--space-5));
+    border-left: 1px solid var(--line-strong);
+  }
+  .kc-node {
+    grid-row: 1 / span 2;
+    display: grid;
+    place-items: center;
+    width: var(--node);
+    height: var(--node);
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    background: var(--surface);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-soft);
+  }
+  .is-last .kc-node {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: var(--fw-semibold);
+  }
+  .kc-phase {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em;
+    padding-top: 0.45rem;
+    font-family: var(--ff-mono);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .kc-owned {
+    padding: 0.05em 0.5em;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-pill);
+    color: var(--accent-text);
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.1em;
+  }
+  .kc-label {
+    grid-column: 2;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    color: var(--text-soft);
+    text-wrap: pretty;
+  }
+
+  /* horizontal track */
+  @media (min-width: 64rem) {
+    .kc {
+      grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+      gap: var(--space-5);
+    }
+    .kc-step {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--space-2);
+      align-content: start;
+    }
+    .kc-node {
+      grid-row: auto;
+      margin-bottom: var(--space-3);
+    }
+    .kc-step:not(:last-child)::before {
+      left: calc(var(--node) + var(--space-2));
+      right: calc(-1 * var(--space-5) + var(--space-2));
+      top: calc(var(--node) / 2);
+      bottom: auto;
+      border-left: 0;
+      border-top: 1px solid var(--line-strong);
+    }
+    .kc-phase {
+      padding-top: 0;
+    }
+    .kc-label {
+      grid-column: 1;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .is-last .kc-node {
+      forced-color-adjust: none;
+      background: CanvasText;
+      color: Canvas;
+    }
+  }
+</style>

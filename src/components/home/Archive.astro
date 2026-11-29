@@ -1,0 +1,265 @@
+---
+/**
+ * §03 — the rest of the archive as an index of rows: case number, date,
+ * title + summary, tone-coded chips and a chain-length bar. Reads as a
+ * ledger with two rows and with fifty (capped at `limit`, then "All writeups").
+ */
+import { withBase } from '@/lib/url';
+import { formatDate, isoDate, postPath, readingTime, type Writeup } from '@/lib/posts';
+import { CATEGORY_ACCENT, DIFFICULTY_ACCENT, DIFFICULTY_LEVEL, toneClass } from '@/lib/taxonomy';
+
+interface Props {
+  posts: Writeup[];
+  /** total number of writeups, for case numbers ("No. 002") */
+  total: number;
+  limit?: number;
+}
+const { posts, total, limit = 6 } = Astro.props;
+const shown = posts.slice(0, limit);
+const pad = (n: number) => String(n).padStart(3, '0');
+---
+
+{
+  shown.length > 0 && (
+    <section class="section archive" aria-labelledby="archive-title">
+      <div class="container">
+        <header class="section-head">
+          <p class="section-code">
+            <span>§03</span> Archive
+          </p>
+          <h2 id="archive-title" class="section-title">
+            Earlier case files
+          </h2>
+          <a class="arrow-link" href={withBase('/writeups/')}>
+            All {total} writeups
+          </a>
+        </header>
+
+        <ol class="rows" role="list">
+          {shown.map((post, i) => {
+            const d = post.data;
+            const level = DIFFICULTY_LEVEL[d.difficulty];
+            return (
+              <li class="row reveal">
+                <div class="r-id mono">
+                  <span class="r-no">No. {pad(total - 1 - i)}</span>
+                  <time datetime={isoDate(d.date)}>{formatDate(d.date)}</time>
+                </div>
+                <div class="r-main">
+                  <h3 class="r-title" style={`view-transition-name: post-${post.id}`}>
+                    <a class="r-link" href={withBase(postPath(post))}>
+                      {d.title}
+                    </a>
+                  </h3>
+                  <p class="r-sum">{d.summary}</p>
+                </div>
+                <div class="r-meta">
+                  <ul class="chips" role="list">
+                    <li class="chip chip--sm">{d.platform}</li>
+                    <li class:list={['chip chip--sm chip--dot', toneClass(CATEGORY_ACCENT[d.category])]}>
+                      <span class="visually-hidden">Category: </span>
+                      {d.category}
+                    </li>
+                    <li class:list={['chip chip--sm diff', toneClass(DIFFICULTY_ACCENT[d.difficulty])]}>
+                      <span class="meter" aria-hidden="true">
+                        {[1, 2, 3, 4].map((n) => (
+                          <i class:list={{ on: n <= level }} />
+                        ))}
+                      </span>
+                      <span class="visually-hidden">Difficulty: </span>
+                      <span class="text-tone">{d.difficulty}</span>
+                    </li>
+                  </ul>
+                  <p class="r-stat mono">
+                    {d.chain?.length ? (
+                      <>
+                        <span class="bar" aria-hidden="true">
+                          {d.chain.map(() => (
+                            <i />
+                          ))}
+                        </span>
+                        {d.chain.length} steps
+                      </>
+                    ) : null}
+                    <span>{readingTime(post)} min</span>
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .rows {
+    margin: 0;
+    padding: 0;
+    border-top: var(--hairline-strong);
+  }
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3) var(--grid-gap);
+    padding: clamp(1.5rem, 1rem + 1.5vw, 2.25rem) 0;
+    border-bottom: var(--hairline);
+  }
+  @media (min-width: 48rem) {
+    .row {
+      grid-template-columns: 9rem minmax(0, 1fr);
+    }
+    .r-meta {
+      grid-column: 2;
+    }
+  }
+  @media (min-width: 72rem) {
+    .row {
+      grid-template-columns: 10rem minmax(0, 1fr) 19rem;
+      align-items: start;
+    }
+    .r-meta {
+      grid-column: 3;
+      justify-items: end;
+      text-align: right;
+    }
+    .r-meta .chips {
+      justify-content: flex-end;
+    }
+  }
+
+  .r-id {
+    display: flex;
+    gap: var(--space-4);
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  @media (min-width: 48rem) {
+    .r-id {
+      flex-direction: column;
+      gap: var(--space-1);
+      padding-top: 0.45rem;
+    }
+  }
+  .r-no {
+    color: var(--text-soft);
+  }
+
+  .r-main {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+  .r-title {
+    margin: 0;
+    font-size: clamp(1.375rem, 1.1rem + 1.1vw, 2rem);
+    font-weight: var(--fw-heavy);
+    font-stretch: var(--wdth-wide);
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.1;
+  }
+  .r-link {
+    text-decoration: none;
+  }
+  /* the whole row is the click target */
+  .r-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-raise);
+  }
+  .r-link:focus-visible {
+    outline: none;
+  }
+  .row:has(.r-link:focus-visible) {
+    outline: var(--focus-ring);
+    outline-offset: 4px;
+    border-radius: var(--radius-sm);
+  }
+  .r-sum {
+    margin: 0;
+    max-width: 68ch;
+    font-size: var(--fs-sm);
+    line-height: 1.6;
+    color: var(--text-soft);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .r-meta {
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+  }
+  .chips {
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .diff {
+    gap: 0.5em;
+  }
+  .meter {
+    display: inline-flex;
+    gap: 2px;
+  }
+  .meter i {
+    width: 4px;
+    height: 0.8em;
+    border-radius: 1px;
+    border: 1px solid var(--tone);
+  }
+  .meter i.on {
+    background: var(--tone);
+  }
+  .r-stat {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  @media (min-width: 72rem) {
+    .r-stat {
+      justify-content: flex-end;
+    }
+  }
+  .bar {
+    display: inline-flex;
+    gap: 3px;
+  }
+  .bar i {
+    width: 0.9rem;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--line-strong);
+  }
+  .bar i:last-child {
+    background: var(--accent);
+  }
+
+  @media (hover: hover) {
+    .row {
+      transition: background-color var(--dur) var(--ease-out);
+    }
+    .row:hover .r-title {
+      color: var(--accent-text);
+    }
+    .row:hover .bar i {
+      background: var(--text-muted);
+    }
+    .row:hover .bar i:last-child {
+      background: var(--accent);
+    }
+  }
+</style>

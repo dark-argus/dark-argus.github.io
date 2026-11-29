@@ -1,255 +1,218 @@
 ---
 /**
- * Hero: stacked headline + script accent + CTAs on the left; a cluster of
- * tilted "stickers" on the right (latest research, latest writeup, a
- * terminal bubble and the tracking eye).
+ * Hero: a masthead-sized headline with the tracking Argus eye set into the
+ * last line, then voice + CTAs on the left and the live recon terminal on
+ * the right (stacked on small screens). The stats strip closes the hero.
  */
-import EyeIcon from '../eye/EyeIcon.astro';
-import EyeSticker from '../eye/EyeSticker.astro';
-import CveBadge from '../ui/CveBadge.astro';
-import WriteupBadges from '../ui/WriteupBadges.astro';
-import { SITE } from '~site';
+import EyeLogo from '../eye/EyeLogo.astro';
+import ReconTerminal from './ReconTerminal.astro';
+import Stats from './Stats.astro';
 import { withBase } from '@/lib/url';
-import { formatDate, isoDate, postPath, type Research, type Writeup } from '@/lib/posts';
+import { formatDate, isoDate, postPath, type Writeup } from '@/lib/posts';
+import { HERO } from '@/data/home';
 
 interface Props {
-  research?: Research;
-  writeup?: Writeup;
+  latest?: Writeup;
+  writeups: Writeup[];
 }
-const { research, writeup } = Astro.props;
-
-// CTAs adapt to what actually exists, so the primary button never leads to an
-// empty section. Research first when present, otherwise lead with writeups.
-const primary = research
-  ? { href: '/research/', label: 'Read the research' }
-  : { href: '/writeups/', label: 'Read the writeups' };
-const secondary = research
-  ? { href: '/writeups/', label: 'Browse writeups' }
-  : { href: '/about/', label: 'About the watcher' };
+const { latest, writeups } = Astro.props;
+const last = HERO.lines.length - 1;
 ---
 
-<section class="hero" aria-labelledby="hero-title">
-  <div class="container hero-inner">
+<section class="hero bg-grid" aria-labelledby="hero-title">
+  <div class="container hero-grid">
+    {
+      latest && (
+        <p class="status mono">
+          <span class="status-dot" aria-hidden="true" />
+          <span>
+            Last case closed <time datetime={isoDate(latest.data.date)}>{formatDate(latest.data.date)}</time>
+          </span>
+        </p>
+      )
+    }
+
+    <h1 id="hero-title" class="headline">
+      {
+        HERO.lines.map((line, i) => (
+          <span class="hl">
+            {line}
+            {i === last && (
+              <span class="hl-eye">
+                <EyeLogo size="100%" track />
+              </span>
+            )}
+          </span>
+        ))
+      }
+    </h1>
+
     <div class="copy">
-      <p class="eyebrow"><EyeIcon size="1.65em" /> {SITE.heroEyebrow}</p>
-      <h1 id="hero-title" class="display headline">
-        {SITE.heroLines.map((line) => <span>{line}</span>)}
-      </h1>
-      <p class="script accent-phrase">{SITE.accentPhrase}</p>
-      <p class="lede">{SITE.tagline}</p>
-      <div class="ctas">
-        <a class="btn btn--primary" href={withBase(primary.href)}>{primary.label}</a>
-        <a class="btn btn--ghost acc-violet" href={withBase(secondary.href)}>{secondary.label}</a>
+      <p class="voice hero-voice">{HERO.voice}</p>
+      <p class="lede">{HERO.lede}</p>
+      <div class="ctas cluster">
+        {
+          latest && (
+            <a class="btn btn--primary btn--lg" href={withBase(postPath(latest))}>
+              {HERO.primary}
+            </a>
+          )
+        }
+        <a class="btn btn--ghost btn--lg" href={withBase('/writeups/')}>{HERO.secondary}</a>
       </div>
     </div>
 
-    <div class="stickers">
-      {
-        research && (
-          <article class="card sticker tilt-1 acc-lime s-research">
-            <div class="chips">
-              <span class="chip chip--solid chip--sm">Research</span>
-              {research.data.cve?.slice(0, 1).map((id) => <CveBadge id={id} size="sm" class="raise" />)}
-            </div>
-            <h2 class="card-title">
-              <a class="stretched" href={withBase(postPath(research))}>{research.data.title}</a>
-            </h2>
-            <p class="meta">
-              Latest research · <time datetime={isoDate(research.data.date)}>{formatDate(research.data.date)}</time>
-            </p>
-          </article>
-        )
-      }
-      {
-        writeup && (
-          <article class="card sticker tilt-2 fill-orange acc-cyan s-writeup">
-            <div class="chips on-color">
-              <WriteupBadges data={writeup.data} size="sm" />
-            </div>
-            <h2 class="card-title">
-              <a class="stretched" href={withBase(postPath(writeup))}>{writeup.data.title}</a>
-            </h2>
-            <p class="meta">
-              Latest writeup · <time datetime={isoDate(writeup.data.date)}>{formatDate(writeup.data.date)}</time>
-            </p>
-          </article>
-        )
-      }
-      <pre class="card sticker tilt-3 acc-violet s-term" aria-label="Terminal"><code><span class="p">$ whoami</span>
-{SITE.author.handle}
-<span class="p">$ echo $EYES</span>
-100</code></pre>
-      <EyeSticker class="sticker tilt-4 s-eye" title="The Argus eye, watching your cursor" />
+    {
+      latest && (
+        <div class="term-wrap">
+          <ReconTerminal post={latest} />
+        </div>
+      )
+    }
+
+    <div class="stats-wrap">
+      <Stats writeups={writeups} />
     </div>
   </div>
 </section>
 
+<script>
+  import '@/scripts/home-recon';
+</script>
+
 <style>
   .hero {
-    background: var(--bg);
-    border-bottom: var(--border);
-    padding-block: clamp(3rem, 1rem + 6vw, 5.5rem);
-    overflow: clip;
-  }
-  .hero-inner {
-    display: grid;
-    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-6);
-  }
-  .copy {
-    display: grid;
-    gap: 1.4rem;
-    justify-items: start;
-  }
-  .headline {
-    font-size: var(--fs-hero);
-  }
-  .headline span {
-    display: block;
-  }
-  .accent-phrase {
-    font-size: clamp(2.25rem, 1.2rem + 3.2vw, 3.625rem);
-    margin-top: -0.3rem;
-  }
-  .ctas {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.1rem 1.25rem;
-    margin-top: 0.4rem;
-  }
-
-  /* ---- sticker cluster ----
-     A grid (not absolute positioning) so long titles push the next sticker
-     down instead of hiding behind it. Small negative margins keep the
-     overlapping, scattered feel of the design. */
-  .stickers {
-    display: grid;
-    grid-template-columns: 1fr 10.6rem;
-    width: 30rem;
-    justify-self: end;
-    align-items: start;
-  }
-  .stickers > *,
-  .stickers :global(.s-eye) {
     position: relative;
+    padding-block: clamp(2.5rem, 1.5rem + 4vw, 5.5rem) 0;
+    overflow: clip;
+    isolation: isolate;
   }
-  .s-research {
-    grid-column: 1 / -1;
-    width: 19.4rem;
-    margin-left: 1.5rem;
-    z-index: 2;
-  }
-  .s-writeup {
-    grid-column: 1 / -1;
-    justify-self: end;
-    width: 18.75rem;
-    margin-top: -0.4rem;
-    z-index: 3;
-  }
-  .s-term {
-    grid-column: 1;
-    width: 16.9rem;
-    margin-top: 0.6rem;
-    z-index: 1;
-  }
-  .stickers :global(.s-eye) {
-    grid-column: 2;
-    margin-top: 1.4rem;
-    margin-left: -2.5rem;
-    z-index: 4;
-  }
-  .stickers > :hover,
-  .stickers > :focus-within {
-    z-index: 5;
+  /* fade the dot grid out toward the bottom so the stats band sits on plain bg */
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(to bottom, transparent 30%, var(--bg) 92%);
+    pointer-events: none;
   }
 
-  .s-research,
-  .s-writeup {
+  .hero-grid {
+    container-type: inline-size;
     display: grid;
-    gap: 0.75rem;
-    padding: 1.1rem 1.25rem 1.25rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(1.5rem, 1rem + 2vw, 2.5rem);
   }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-  .card-title {
-    font-family: var(--ff-display);
-    font-weight: 400;
-    font-size: 1.75rem;
-    line-height: 1.05;
-    text-transform: uppercase;
-  }
-  .meta {
-    font-family: var(--ff-mono);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--ink-muted);
-  }
-  .s-writeup .meta {
-    color: var(--c-ink);
-    font-weight: 700;
-  }
-
-  .s-term {
-    margin: 0;
-    padding: 1rem 1.15rem;
-    background: var(--term-bg);
-    color: var(--c-bone);
-    border-color: var(--c-bone);
-    font-family: var(--ff-mono);
-    font-size: 0.9375rem;
-    line-height: 1.6;
-    white-space: pre;
-  }
-  :global([data-theme='paper']) .s-term {
-    border-color: var(--c-ink);
-  }
-  .s-term .p {
-    color: var(--c-lime);
-  }
-
-  /* ---- tablet: cards in a 2-col grid ---- */
-  @media (max-width: 64rem) {
-    .hero-inner {
-      grid-template-columns: 1fr;
+  @media (min-width: 64rem) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: clamp(2rem, 1rem + 3vw, 5rem);
     }
-    .stickers {
-      width: auto;
-      justify-self: stretch;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.75rem 1.5rem;
-      margin-top: var(--space-4);
-    }
-    .stickers > *,
-    .stickers :global(.s-eye) {
-      grid-column: auto;
-      width: auto;
-      margin: 0;
-      justify-self: stretch;
-    }
-    .s-term {
-      align-self: center;
-    }
-    .stickers :global(.s-eye) {
-      width: 9rem;
-      justify-self: center;
-    }
-  }
-  /* ---- phone: one clean stack ---- */
-  @media (max-width: 36rem) {
-    .stickers {
-      grid-template-columns: 1fr auto;
-    }
-    .stickers > .s-research,
-    .stickers > .s-writeup {
+    .status,
+    .headline,
+    .stats-wrap {
       grid-column: 1 / -1;
     }
-    .stickers :global(.s-eye) {
-      width: 7.5rem;
+    .copy {
+      align-self: start;
+      padding-top: var(--space-4);
     }
+  }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75em;
+    margin: 0;
+    font-size: var(--fs-xs);
+    letter-spacing: var(--tracking-mono);
+    color: var(--text-muted);
+  }
+  .status time {
+    color: var(--text-soft);
+  }
+
+  /* ---- the headline: one family, pushed to the width axis' limit ------ */
+  .headline {
+    margin: 0;
+    font-family: var(--ff-display);
+    /* sized off the container: line 1 ("A hundred eyes.") is ~9.6em wide, so
+       ≥40rem it sits on one line edge to edge; below, it breaks once. */
+    font-size: clamp(2.25rem, 8.6vw, 8.5rem);
+    font-size: clamp(2.25rem, 100cqi / 8.35, 9rem);
+    font-weight: var(--fw-black);
+    font-stretch: 125%;
+    letter-spacing: -0.045em;
+    line-height: 0.88;
+    text-wrap: balance;
+    color: var(--text);
+  }
+  .hl {
+    display: block;
+  }
+  .hl + .hl {
+    color: var(--text-soft);
+  }
+  /* the eye never drops onto a line of its own */
+  .hl:last-child {
+    white-space: nowrap;
+  }
+  .hl-eye {
+    display: inline-block;
+    width: 1.18em;
+    height: 0.8em;
+    margin-left: 0.12em;
+    vertical-align: -0.02em;
+    color: var(--accent-text);
+  }
+  .hl-eye :global(svg) {
+    width: 100%;
+    height: 100%;
+    --eye-stroke: clamp(1.6px, 0.3vw, 3.5px);
+    overflow: visible;
+  }
+  /* the iris + lashes read as brand mark next to the black type */
+  .hl-eye :global(.outline),
+  .hl-eye :global(.iris),
+  .hl-eye :global(.lash) {
+    stroke: var(--text);
+  }
+  @container (min-width: 40rem) {
+    .headline {
+      font-size: min(100cqi / 9.85, 9rem);
+    }
+  }
+
+  .copy {
+    display: grid;
+    gap: var(--space-5);
+    align-content: start;
+    max-width: 36rem;
+  }
+  .hero-voice {
+    margin: 0;
+    font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.5rem);
+    color: var(--accent-text);
+  }
+  .lede {
+    margin: 0;
+  }
+  .ctas {
+    --cluster-gap: var(--space-3);
+    padding-top: var(--space-2);
+  }
+  @media (max-width: 30rem) {
+    .ctas > :global(.btn) {
+      flex: 1 1 100%;
+    }
+  }
+
+  .term-wrap {
+    min-width: 0;
+    align-self: end;
+  }
+
+  .stats-wrap {
+    margin-top: clamp(1rem, 0.5rem + 2vw, 2.5rem);
   }
 </style>
