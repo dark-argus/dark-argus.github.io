@@ -43,8 +43,10 @@ const chain = target && !isResearch(target) ? (target.data.chain ?? []) : [];
           {!isResearch(target) && <Difficulty value={target.data.difficulty} size="sm" />}
           <span class="mono up">{readingTime(target)} min read</span>
         </div>
-        <h2 class="next-title">
-          <a class="stretched" href={withBase(postPath(target))} rel={next ? 'next' : 'prev'} style={`view-transition-name: post-${target.id}`}>
+        {/* the VT name sits on the block h2, not the inline link: a wrapped inline box is
+            fragmented, which WebKit rejects ("Multiple elements found") and Chromium skips */}
+        <h2 class="next-title" style={`view-transition-name: post-${target.id}`}>
+          <a class="stretched" href={withBase(postPath(target))} rel={next ? 'next' : 'prev'}>
             <span class="nt-main">{main}</span>
             {sub && <span class="visually-hidden"> — </span>}
             {sub && <span class="nt-sub">{sub}</span>}

@@ -125,7 +125,7 @@
 .prose .heading-anchor::after {
   content: '';
   position: absolute;
-  inset: -0.6rem -0.6rem;
+  inset: min(0px, calc((100% - 2.75rem) / 2));
 }
 .prose :is(h2, h3, h4, h5):hover .heading-anchor,
 .prose .heading-anchor:focus-visible {
@@ -437,6 +437,17 @@
 .prose .zoom-trigger:focus-visible {
   outline-offset: 3px;
 }
+/* very wide terminal screenshots get only ~15px tall on phones: 44px tap area */
+@media (pointer: coarse) {
+  .prose .zoom-trigger {
+    position: relative;
+  }
+  .prose .zoom-trigger::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc((100% - 2.75rem) / 2)) 0;
+  }
+}
 .prose figure {
   margin-block: 2.25em 0;
 }
@@ -476,13 +487,22 @@
 
 /* ---- tables ------------------------------------------------------------- */
 .prose .table-wrap {
+  --edge: color-mix(in srgb, var(--text) 22%, transparent);
   max-height: min(75vh, 42rem);
   overflow: auto;
   overscroll-behavior-x: contain;
   border: var(--hairline);
   border-radius: var(--radius);
-  background: var(--surface);
   scrollbar-width: thin;
+  /* Scroll affordance, CSS only: an edge shade appears on whichever side has
+     more table to scroll to (the "local" covers hide it at either end). Zebra
+     rows below are translucent so the shade shows through them. */
+  background:
+    linear-gradient(90deg, var(--surface) 40%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(270deg, var(--surface) 40%, transparent) right / 2.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--edge), transparent) left / 0.85rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--edge), transparent) right / 0.85rem 100% no-repeat scroll,
+    var(--surface);
 }
 .prose table {
   width: 100%;
@@ -510,7 +530,7 @@
   white-space: nowrap;
 }
 .prose tbody tr:nth-child(even) {
-  background: var(--bg-raise);
+  background: color-mix(in srgb, var(--bg-raise) 70%, transparent);
 }
 .prose tbody tr:last-child td {
   border-bottom: 0;

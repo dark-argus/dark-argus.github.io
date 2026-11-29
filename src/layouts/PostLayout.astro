@@ -407,6 +407,7 @@ const titleSize = titleMain.length > 34 ? 'long' : titleMain.length > 18 ? 'mid'
   .post-title {
     margin-top: var(--space-2);
     max-width: 100%;
+    font-size: 2rem; /* sizes live on the spans; explicit so Firefox doesn't apply its sectioned-h1 UA size */
     font-family: var(--ff-display);
     font-weight: var(--fw-black);
     font-stretch: var(--wdth-wide);
@@ -624,6 +625,21 @@ const titleSize = titleMain.length > 34 ? 'long' : titleMain.length > 18 ? 'mid'
   @media (min-width: 75rem) {
     .post-pill {
       display: none;
+    }
+  }
+  /* below 75rem the pill floats bottom-right: give the page (footer included)
+     room to scroll clear of it, and keep focused elements above it */
+  @media (max-width: 74.99rem) {
+    :global(body:has(.post-pill)) {
+      padding-bottom: calc(2.75rem + 6px + var(--space-4) * 2 + env(safe-area-inset-bottom));
+    }
+    :global(html:has(.post-pill)) {
+      scroll-padding-bottom: calc(2.75rem + 6px + var(--space-4) * 2);
+    }
+  }
+  @media print {
+    :global(body:has(.post-pill)) {
+      padding-bottom: 0;
     }
   }
   /* hidden at the very top; fades in once reading starts */

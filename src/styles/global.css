@@ -272,6 +272,14 @@ a {
     --line: #bbb;
     --line-strong: #888;
     --accent-text: #000;
+    /* paper is white in both themes: use the light (AA on white) tones and
+       tint chips toward white, or ops prints dark pills / pale text */
+    --intel: #036196;
+    --phosphor: #3b7212;
+    --warn: #8a5a00;
+    --crit: #b4123a;
+    --spectre: #5b3fd1;
+    --tint-base: #fff;
   }
   body {
     display: block;
