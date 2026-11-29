@@ -1,29 +1,74 @@
 ---
-/** Linked CVE badge → NVD. */
+/**
+ * Linked CVE badge → NVD. Crit-toned mono chip with an external-link glyph.
+ * The accessible name says where it goes ("CVE-2021-34527 on NVD"); with
+ * `newTab` it also says that it opens a new tab.
+ * Inside a card with a .stretched link, pass class="raise".
+ */
 interface Props {
   id: string;
   size?: 'sm' | 'md';
   class?: string;
+  /** open in a new tab (adds target=_blank + a spoken hint) */
+  newTab?: boolean;
 }
-const { id, size = 'md', class: cls = '' } = Astro.props;
+const { id, size = 'md', class: cls = '', newTab = false } = Astro.props;
 ---
 
 <a
-  class:list={['chip chip--ink cve', { 'chip--sm': size === 'sm' }, cls]}
+  class:list={['chip cve tone-crit', { 'chip--sm': size === 'sm' }, cls]}
   href={`https://nvd.nist.gov/vuln/detail/${id}`}
   rel="noopener noreferrer"
-  title={`${id} on NVD`}
+  target={newTab ? '_blank' : undefined}
 >
-  {id}
+  <span class="cve-id">{id}</span><span class="visually-hidden">{newTab ? ' (opens NVD in a new tab)' : ' on NVD'}</span>
+  <svg class="ext" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4 2.5h5.5V8M9.5 2.5 2.5 9.5"></path></svg>
 </a>
 
 <style>
   .cve {
-    text-transform: none;
-    letter-spacing: 0.08em;
+    position: relative;
+    gap: 0.4em;
+    background: var(--tone-soft);
+    border-color: var(--tone-line);
+    color: var(--tone-text);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
   }
-  .cve:hover {
-    background: var(--c-lime);
-    color: var(--c-ink);
+  .ext {
+    width: 0.7em;
+    height: 0.7em;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.8;
+    transition: translate var(--dur-fast) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .cve:hover {
+      border-color: var(--tone);
+      color: var(--tone-text);
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .cve:hover .ext {
+      translate: 1px -1px;
+    }
+  }
+  /* 44px hit area on touch without making the chip look bigger */
+  @media (pointer: coarse) {
+    .cve::before {
+      content: '';
+      position: absolute;
+      inset: -0.5rem -0.25rem;
+    }
+  }
+  @media (forced-colors: active) {
+    .cve {
+      color: LinkText;
+    }
   }
 </style>

@@ -1,34 +1,116 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHeader from '@/components/PageHeader.astro';
+import StructuredData from '@/components/StructuredData.astro';
 import Listing from '@/components/listing/Listing.astro';
-import { getAllPosts, tagCounts, type AnyPost } from '@/lib/posts';
+import TagChip from '@/components/ui/TagChip.astro';
+import { formatDate, getAllPosts, isoDate, tagCounts, type AnyPost } from '@/lib/posts';
 import { withBase } from '@/lib/url';
 
 export async function getStaticPaths() {
   const posts = await getAllPosts();
-  return tagCounts(posts).map(({ tag }) => ({
-    params: { tag },
-    props: { tag, posts: posts.filter((p) => p.data.tags.includes(tag)) },
-  }));
+  const counts = tagCounts(posts);
+  const global = new Map(counts.map((c) => [c.tag, c.count]));
+  return counts.map(({ tag }) => {
+    const tagged = posts.filter((p) => p.data.tags.includes(tag));
+    // tags filed alongside this one, most shared first
+    const near = tagCounts(tagged)
+      .filter((t) => t.tag !== tag)
+      .slice(0, 12)
+      .map((t) => ({ tag: t.tag, count: global.get(t.tag)! }));
+    return { params: { tag }, props: { tag, posts: tagged, near } };
+  });
 }
 
-const { tag, posts } = Astro.props as { tag: string; posts: AnyPost[] };
+const { tag, posts, near } = Astro.props as { tag: string; posts: AnyPost[]; near: { tag: string; count: number }[] };
+const n = posts.length;
+const first = posts.at(-1)!;
+const last = posts[0]!;
+const description = `${n} ${n === 1 ? 'post' : 'posts'} tagged #${tag}: research and writeups from dark-argus.`;
 ---
 
-<BaseLayout title={`#${tag}`} description={`Research and writeups tagged #${tag}.`}>
-  <PageHeader eyebrow="// Tag" title={`#${tag}`} count={posts.length}>
+<BaseLayout title={`#${tag}`} description={description}>
+  <StructuredData
+    slot="head"
+    page={{ name: `#${tag}`, description, type: 'CollectionPage' }}
+    breadcrumbs={[
+      { name: 'Tags', path: '/tags/' },
+      { name: `#${tag}`, path: `/tags/${tag}/` },
+    ]}
+  />
+  <PageHeader
+    code="§04"
+    eyebrow="Tag"
+    title={`#${tag}`}
+    count={n}
+    compact
+    meta={[
+      { label: 'Files', value: String(n).padStart(2, '0') },
+      ...(n > 1
+        ? [
+            { label: 'First', value: formatDate(first.data.date), datetime: isoDate(first.data.date) },
+            { label: 'Latest', value: formatDate(last.data.date), datetime: isoDate(last.data.date) },
+          ]
+        : [{ label: 'Filed', value: formatDate(last.data.date), datetime: isoDate(last.data.date) }]),
+    ]}
+  >
     <a class="arrow-link arrow-link--back" href={withBase('/tags/')}>All tags</a>
   </PageHeader>
-  <section class="section section--alt" aria-label={`Posts tagged ${tag}`}>
-    <div class="container">
-      <Listing posts={posts} />
+
+  <section class="section section--flush listing-section" aria-label={`Posts tagged ${tag}`}>
+    <div class="container stack" style="--flow: clamp(3rem, 2rem + 3vw, 5rem)">
+      <Listing
+        posts={posts}
+        facets={n >= 4 ? ['platform', 'category', 'difficulty'] : []}
+        label={`Tagged #${tag}`}
+        id="tagged"
+      />
+
+      {
+        near.length > 0 && (
+          <section class="near" aria-labelledby="near-title">
+            <h2 class="near-title" id="near-title">
+              Filed alongside <span class="near-tag">#{tag}</span>
+            </h2>
+            <ul class="chips" role="list">
+              {near.map((t) => (
+                <li>
+                  <TagChip tag={t.tag} count={t.count} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
     </div>
   </section>
 </BaseLayout>
 
 <style>
-  .section {
-    border-top: 0;
+  .listing-section {
+    padding-block: clamp(2rem, 1rem + 3vw, 3.5rem) var(--section-y);
+  }
+  .near {
+    display: grid;
+    gap: var(--space-4);
+    padding-top: var(--space-5);
+    border-top: var(--hairline);
+  }
+  .near-title {
+    font-family: var(--ff-mono);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    font-stretch: normal;
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .near-tag {
+    color: var(--text);
+    text-transform: none;
+    letter-spacing: 0.02em;
+  }
+  .near .chips {
+    gap: var(--space-3);
   }
 </style>

@@ -4,6 +4,10 @@
  * Page header + "Last updated" stamp + an "On this page" TOC + a prose body.
  * Deliberately NOT Pagefind-indexed (no data-pagefind-body), so search results
  * stay about the writeups.
+ *
+ * Layout: ≥ 64rem → sticky TOC rail on the left (active section marked by
+ * /scripts/toc-spy.ts via aria-current) + a 68ch reading column. Below that,
+ * the TOC is a panel above the text.
  */
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHeader from '@/components/PageHeader.astro';
@@ -46,34 +50,40 @@ const siblings = [
 <BaseLayout title={title} description={description}>
   <StructuredData slot="head" page={{ name: title, description, type: 'WebPage' }} breadcrumbs={[{ name: title, path }]} />
 
-  <PageHeader eyebrow={eyebrow} title={title} lede={lede}>
-    <p class="stamp">
-      <span>Last updated</span>
-      <time datetime={updated}>{updatedLabel}</time>
-    </p>
-  </PageHeader>
+  <PageHeader eyebrow={eyebrow} title={title} lede={lede} compact meta={[{ label: 'Last updated', value: updatedLabel, datetime: updated }]} />
 
-  <section class="section legal" aria-label={title}>
+  <section class="section section--flush legal" aria-label={title}>
     <div class="container legal-grid">
-      <nav class="legal-toc" aria-labelledby="legal-toc-title">
-        <h2 id="legal-toc-title" class="eyebrow">On this page</h2>
-        <ol role="list">
-          {toc.map((t) => (
-            <li>
-              <a href={`#${t.id}`}>{t.label}</a>
-            </li>
-          ))}
+      <nav class="legal-toc" aria-labelledby="legal-toc-title" data-toc>
+        <h2 id="legal-toc-title" class="toc-label">On this page</h2>
+        <ol role="list" class="toc-list">
+          {
+            toc.map((t, i) => (
+              <li>
+                <a href={`#${t.id}`}>
+                  <span class="toc-n" aria-hidden="true">
+                    §{String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span>{t.label}</span>
+                </a>
+              </li>
+            ))
+          }
         </ol>
 
-        <h2 class="eyebrow legal-toc__also">Also</h2>
-        <ul role="list">
-          {siblings
-            .filter((s) => s.href !== path)
-            .map((s) => (
-              <li>
-                <a href={withBase(s.href)}>{s.label}</a>
-              </li>
-            ))}
+        <h2 class="toc-label legal-toc__also">Also</h2>
+        <ul role="list" class="toc-also">
+          {
+            siblings
+              .filter((s) => s.href !== path)
+              .map((s) => (
+                <li>
+                  <a class="arrow-link" href={withBase(s.href)}>
+                    {s.label}
+                  </a>
+                </li>
+              ))
+          }
         </ul>
       </nav>
 
@@ -84,100 +94,212 @@ const siblings = [
   </section>
 </BaseLayout>
 
-<style>
-  .stamp {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    font-family: var(--font-mono, var(--ff-mono, ui-monospace, monospace));
-    font-size: 0.8125rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--text-muted, var(--ink-muted));
-  }
-  .stamp time {
-    color: var(--text, var(--ink));
-  }
+<script>
+  import '@/scripts/toc-spy';
+</script>
 
+<style>
   .legal-grid {
     display: grid;
-    grid-template-columns: minmax(12rem, 15rem) minmax(0, 68ch);
-    justify-content: center;
-    gap: clamp(2rem, 1rem + 4vw, 5rem);
-    padding-block: clamp(2rem, 1rem + 3vw, 4rem) clamp(3rem, 2rem + 3vw, 5rem);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-7);
+    padding-block: clamp(2rem, 1rem + 3vw, 4rem) var(--section-y);
   }
+  @media (min-width: 64rem) {
+    .legal-grid {
+      grid-template-columns: minmax(13rem, 16rem) minmax(0, var(--measure));
+      justify-content: start;
+      gap: clamp(3rem, 1rem + 5vw, 7rem);
+    }
+  }
+
+  /* ── TOC ─────────────────────────────────────────────────── */
   .legal-toc {
-    position: sticky;
-    top: 6rem;
+    display: grid;
+    gap: var(--space-3);
     align-self: start;
-    display: grid;
-    gap: 0.75rem;
-    font-size: 0.9375rem;
+    padding: var(--space-5);
+    border: var(--hairline);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    font-size: var(--fs-sm);
   }
-  .legal-toc ol,
-  .legal-toc ul {
+  @media (min-width: 64rem) {
+    .legal-toc {
+      position: sticky;
+      top: calc(var(--nav-h) + var(--space-5));
+      max-height: calc(100vh - var(--nav-h) - var(--space-7));
+      max-height: calc(100dvh - var(--nav-h) - var(--space-7));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      padding: 0 var(--space-2) 0 0;
+      border: 0;
+      background: none;
+    }
+  }
+  .toc-label {
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    font-weight: var(--fw-medium);
+    font-stretch: normal;
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .toc-list,
+  .toc-also {
     display: grid;
-    gap: 0.15rem;
     margin: 0;
-    padding: 0;
-    list-style: none;
   }
-  .legal-toc ol {
-    counter-reset: toc;
+  .toc-list {
+    border-left: var(--hairline);
   }
-  .legal-toc ol li {
-    counter-increment: toc;
-  }
-  .legal-toc a {
+  .toc-list a {
+    position: relative;
     display: flex;
-    gap: 0.6rem;
-    min-height: 2.25rem;
-    align-items: center;
-    color: var(--text-soft, var(--ink-soft));
+    align-items: baseline;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.6rem 0 0.6rem var(--space-4);
+    color: var(--text-soft);
+    line-height: 1.35;
     text-decoration: none;
   }
-  .legal-toc ol a::before {
-    content: '§' counter(toc, decimal-leading-zero);
-    font-family: var(--font-mono, var(--ff-mono, ui-monospace, monospace));
-    font-size: 0.75rem;
-    color: var(--text-muted, var(--ink-muted));
+  .toc-list a::before {
+    content: '';
+    position: absolute;
+    left: -1px;
+    top: 0.55rem;
+    bottom: 0.55rem;
+    width: 2px;
+    border-radius: 2px;
+    background: transparent;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .toc-n {
+    flex: none;
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .toc-list a[aria-current] {
+    color: var(--text);
+  }
+  .toc-list a[aria-current]::before {
+    background: var(--accent);
+  }
+  .toc-list a[aria-current] .toc-n {
+    color: var(--accent-text);
   }
   @media (hover: hover) {
-    .legal-toc a:hover {
-      color: var(--text, var(--ink));
-      text-decoration: underline;
+    .toc-list a:hover {
+      color: var(--text);
+    }
+    .toc-list a:hover::before {
+      background: var(--line-strong);
+    }
+    .toc-list a[aria-current]:hover::before {
+      background: var(--accent);
     }
   }
   .legal-toc__also {
-    margin-top: 1rem;
+    margin-top: var(--space-4);
+  }
+  .toc-also .arrow-link {
+    font-size: var(--fs-2xs);
+    text-decoration: none;
+  }
+  @media (forced-colors: active) {
+    .toc-list a[aria-current]::before {
+      background: Highlight;
+    }
   }
 
+  /* ── reading column ──────────────────────────────────────── */
+  .legal-body {
+    min-width: 0;
+  }
+  .legal-body > :global(:first-child) {
+    margin-top: 0;
+  }
   .legal-body :global(h2) {
-    scroll-margin-top: 6rem;
+    scroll-margin-top: calc(var(--nav-h) + 1.5rem);
+    padding-top: var(--space-5);
+    border-top: var(--hairline);
+    font-family: var(--ff-display);
+    font-size: var(--fs-xl);
+    font-weight: var(--fw-heavy);
+    font-stretch: var(--wdth-wide);
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.1;
+    text-transform: none;
+  }
+  .legal-body > :global(h2:first-child) {
+    padding-top: 0;
+    border-top: 0;
   }
   .legal-body :global(h3) {
-    scroll-margin-top: 6rem;
+    scroll-margin-top: calc(var(--nav-h) + 1.5rem);
+    font-size: var(--fs-lg);
+    font-weight: var(--fw-bold);
+    font-stretch: var(--wdth-wide);
+    letter-spacing: var(--tracking-tight);
   }
   .legal-body :global(.tldr) {
-    padding: 1rem 1.25rem;
-    border: 1px solid var(--line-strong, currentColor);
-    border-radius: 8px;
+    padding: var(--space-5) var(--space-6);
+    border: var(--hairline-strong);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--surface);
   }
   .legal-body :global(.tldr > :first-child) {
     margin-top: 0;
   }
+  .legal-body :global(.tldr li + li) {
+    margin-top: var(--space-2);
+  }
+  .legal-body :global(dl) {
+    display: grid;
+    gap: var(--space-2);
+    padding-left: var(--space-4);
+    border-left: var(--hairline-strong);
+  }
+  .legal-body :global(dt) {
+    margin-top: var(--space-3);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .legal-body :global(dt:first-child) {
+    margin-top: 0;
+  }
+  .legal-body :global(dd) {
+    margin: 0;
+  }
   .legal-body :global(table) {
     display: block;
+    max-width: 100%;
     overflow-x: auto;
+    font-size: var(--fs-sm);
   }
-
-  @media (max-width: 64rem) {
-    .legal-grid {
-      grid-template-columns: minmax(0, 68ch);
-    }
-    .legal-toc {
-      position: static;
-    }
+  .legal-body :global(th),
+  .legal-body :global(td) {
+    padding: 0.6rem 0.9rem;
+    border-bottom: var(--hairline);
+    text-align: left;
+    vertical-align: top;
+  }
+  .legal-body :global(th) {
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    font-weight: var(--fw-medium);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
   }
 
   @media print {

@@ -1,103 +1,421 @@
 ---
-/** Card used in the research / writeups / tag grids. The title link covers the card. */
+/**
+ * Case-file card for the research / writeups / tag listings.
+ *
+ *  wide (card ≥ 46rem, container query):
+ *  ┌──────────┬───────────────────────────────────┬──────────────┐
+ *  │ № 003    │ Title (view-transition: post-<id>) │ ▮▮▮▯ Hard    │
+ *  │ SEP 2026 │ summary                            │ ● crypto     │
+ *  │ CSAW CTF │ ▬▬▬▬▬▬▬▬▬▬▬▬ kill chain           │ 12 min · CVE │
+ *  └──────────┴───────────────────────────────────┴──────────────┘
+ *  narrow: meta line, title, summary, chips, chain.
+ *
+ * DOM order is title → summary → meta → chain, so screen readers meet the
+ * heading first; grid areas place the file column visually on the left.
+ * The title link stretches over the card; only CVE links are raised (tags
+ * are plain text here, so 100 cards don't mean 600 tab stops).
+ */
 import CveBadge from '../ui/CveBadge.astro';
-import TagChip from '../ui/TagChip.astro';
-import WriteupBadges from '../ui/WriteupBadges.astro';
+import { DIFFICULTY_ACCENT, DIFFICULTY_LEVEL, CATEGORY_ACCENT, toneClass } from '@/lib/taxonomy';
 import { withBase } from '@/lib/url';
-import { CATEGORY_ACCENT } from '@/lib/taxonomy';
-import { formatDate, isoDate, isResearch, postPath, readingMinutes, type AnyPost } from '@/lib/posts';
+import { formatDate, isoDate, isResearch, postPath, readingTime, type AnyPost } from '@/lib/posts';
 
 interface Props {
   post: AnyPost;
-  index?: number;
+  /** chronological case number within its collection (1 = oldest) */
+  fileNo?: number;
   headingLevel?: 'h2' | 'h3';
+  /** @deprecated v1 prop, ignored */
+  index?: number;
 }
-const { post, index = 0, headingLevel: H = 'h2' } = Astro.props;
+const { post, fileNo, headingLevel: H = 'h2' } = Astro.props;
 const research = isResearch(post);
-const tilt = `tilt-${[5, 6, 7, 8][index % 4]}`;
-const accent = research ? ['lime', 'cyan', 'orange', 'violet'][index % 4] : CATEGORY_ACCENT[post.data.category];
+const d = post.data;
+const minutes = readingTime(post);
+const vt = `post-${post.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
 
-// data-* attributes drive the CSS-only filters (see FilterBar).
-const filterData = research
-  ? { 'data-tags': post.data.tags.join(' ') }
-  : {
-      'data-tags': post.data.tags.join(' '),
-      'data-platform': post.data.platform.toLowerCase().replace(/\s+/g, '-'),
-      'data-category': post.data.category,
-      'data-difficulty': post.data.difficulty,
-    };
+const w = research ? undefined : post.data;
+const level = w ? DIFFICULTY_LEVEL[w.difficulty] : 0;
+const tone = w ? toneClass(DIFFICULTY_ACCENT[w.difficulty]) : 'tone-ember';
+const chain = w?.chain ?? [];
+const shownTags = d.tags.slice(0, 4);
+const moreTags = d.tags.length - shownTags.length;
+const no = fileNo !== undefined ? String(fileNo).padStart(3, '0') : undefined;
 ---
 
-<article class:list={['card sticker post-card', tilt, `acc-${accent}`]} {...filterData}>
-  <div class="chips">
+<article class:list={['card post-card', tone]}>
+  <H class="card-title pc-title" style={`view-transition-name: ${vt}`}>
+    <a class="stretched" href={withBase(postPath(post))}>{d.title}</a>
+  </H>
+
+  <p class="pc-summary">{d.summary}</p>
+
+  <dl class="pc-file">
     {
-      research ? (
-        <>
-          <span class="chip chip--solid chip--sm">Research</span>
-          {post.data.cve?.map((id) => <CveBadge id={id} size="sm" class="raise" />)}
-        </>
-      ) : (
-        <WriteupBadges data={post.data} size="sm" />
+      no && (
+        <div class="pc-no">
+          <dt class="visually-hidden">Case file</dt>
+          <dd>
+            <span aria-hidden="true">№</span>
+            {no}
+          </dd>
+        </div>
+      )
+    }
+    <div>
+      <dt class="visually-hidden">Published</dt>
+      <dd><time datetime={isoDate(d.date)}>{formatDate(d.date)}</time></dd>
+    </div>
+    <div class="pc-platform">
+      <dt class="visually-hidden">{research ? 'Type' : 'Platform'}</dt>
+      <dd>{w ? w.platform : 'Original research'}</dd>
+    </div>
+  </dl>
+
+  <div class="pc-side">
+    <ul class="pc-signals" role="list">
+      {
+        w && (
+          <>
+            <li class="pc-diff">
+              <span class="pips" aria-hidden="true">
+                {[1, 2, 3, 4].map((n) => (
+                  <i class:list={{ on: n <= level }} />
+                ))}
+              </span>
+              <span class="visually-hidden">Difficulty: </span>
+              {w.difficulty}
+              <span class="visually-hidden"> ({level} of 4)</span>
+            </li>
+            <li class:list={['pc-cat', toneClass(CATEGORY_ACCENT[w.category])]}>
+              <span class="visually-hidden">Category: </span>
+              {w.category}
+            </li>
+          </>
+        )
+      }
+      <li class="pc-time">{minutes} min read</li>
+    </ul>
+    {
+      d.cve && d.cve.length > 0 && (
+        <div class="chips pc-cves raise">
+          {d.cve.map((id) => (
+            <CveBadge id={id} size="sm" />
+          ))}
+        </div>
       )
     }
   </div>
 
-  <H class="title">
-    <a class="stretched" href={withBase(postPath(post))}>{post.data.title}</a>
-  </H>
-  <p class="summary">{post.data.summary}</p>
-
-  <footer class="foot">
-    <p class="meta">
-      <time datetime={isoDate(post.data.date)}>{formatDate(post.data.date)}</time>
-      <span aria-hidden="true">·</span>
-      {readingMinutes(post)} min read
-    </p>
-    <div class="tags raise">
-      {post.data.tags.slice(0, 3).map((t) => <TagChip tag={t} size="sm" />)}
-    </div>
-  </footer>
+  <div class="pc-foot">
+    {
+      chain.length > 0 && (
+        <div class="pc-chain">
+          <ol class="chain-bar" aria-hidden="true" style={`--n:${chain.length}`}>
+            {chain.map((_, i) => (
+              <li style={`--i:${i};--a:${(0.3 + (0.7 * i) / Math.max(1, chain.length - 1)).toFixed(2)}`} />
+            ))}
+          </ol>
+          <p class="chain-cap">
+            <span class="visually-hidden">Kill chain, {chain.length} phases: </span>
+            <span>{chain[0]!.phase}</span>
+            <span class="i-arrow" aria-hidden="true" />
+            <span class="visually-hidden"> to </span>
+            <span>{chain.at(-1)!.phase}</span>
+            <span class="chain-n" aria-hidden="true">
+              {chain.length} phases
+            </span>
+          </p>
+        </div>
+      )
+    }
+    {
+      shownTags.length > 0 && (
+        <p class="pc-tags">
+          <span class="visually-hidden">Tags: </span>
+          {shownTags.map((t) => (
+            <span>#{t}</span>
+          ))}
+          {moreTags > 0 && (
+            <span class="pc-more">
+              +{moreTags}
+              <span class="visually-hidden"> more</span>
+            </span>
+          )}
+        </p>
+      )
+    }
+  </div>
 </article>
 
 <style>
   .post-card {
-    display: flex;
-    flex-direction: column;
-    gap: 0.9rem;
-    padding: 1.4rem 1.5rem 1.3rem;
+    --card-pad: clamp(1.125rem, 0.9rem + 1vw, 1.75rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'file'
+      'title'
+      'sum'
+      'side'
+      'foot';
+    gap: var(--space-3);
+    height: 100%;
   }
-  .chips,
-  .tags {
+  .pc-title {
+    grid-area: title;
+    font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.625rem);
+    text-wrap: balance;
+  }
+  .pc-summary {
+    grid-area: sum;
+    max-width: 68ch;
+    color: var(--text-soft);
+    font-size: var(--fs-sm);
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+
+  /* ── file column: № / date / platform ─────────────────────────── */
+  .pc-file {
+    grid-area: file;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem;
-  }
-  .title {
-    font-family: var(--ff-display);
-    font-weight: 400;
-    font-size: clamp(1.6rem, 1.3rem + 0.8vw, 1.95rem);
-    line-height: 1.05;
-    text-transform: uppercase;
-  }
-  .summary {
-    color: var(--ink-soft);
-    font-size: 0.975rem;
-    line-height: 1.55;
-  }
-  .foot {
-    display: grid;
-    gap: 0.7rem;
-    margin-top: auto;
-    padding-top: 0.9rem;
-    border-top: var(--bw-thin) dashed color-mix(in srgb, var(--line) 45%, transparent);
-  }
-  .meta {
-    display: flex;
-    gap: 0.5em;
+    align-items: baseline;
+    gap: 0.25rem 0.9rem;
+    margin: 0;
     font-family: var(--ff-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.04em;
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--ink-muted);
+    color: var(--text-muted);
+  }
+  .pc-file dd {
+    margin: 0;
+  }
+  .pc-no dd {
+    color: var(--tone-text);
+    font-weight: var(--fw-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+  .pc-platform dd {
+    color: var(--text-soft);
+  }
+
+  /* ── side: difficulty pips, category, time, CVEs ──────────────── */
+  .pc-side {
+    grid-area: side;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+  .pc-signals {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    font-family: var(--ff-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: var(--tracking-mono);
+    color: var(--text-soft);
+  }
+  .pc-signals > li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+  .pc-diff {
+    color: var(--tone-text);
+    text-transform: capitalize;
+  }
+  .pips {
+    display: inline-flex;
+    gap: 2px;
+    align-items: flex-end;
+  }
+  .pips i {
+    width: 4px;
+    height: 0.8rem;
+    border-radius: 1px;
+    background: var(--tone-line);
+  }
+  .pips i.on {
+    background: var(--tone);
+  }
+  .pc-cat::before {
+    content: '';
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--tone);
+  }
+  .pc-time {
+    color: var(--text-muted);
+  }
+  .pc-cves {
+    gap: var(--space-2);
+  }
+
+  /* ── foot: kill-chain bar + tags ──────────────────────────────── */
+  .pc-foot {
+    grid-area: foot;
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+  .pc-chain {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .chain-bar {
+    display: flex;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .chain-bar li {
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--tone);
+    opacity: var(--a);
+    transition: opacity var(--dur) var(--ease-out);
+  }
+  .chain-bar li:last-child {
+    position: relative;
+  }
+  /* the objective: a small flag at the end of the chain */
+  .chain-bar li:last-child::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    translate: 0 -50%;
+    background: var(--tone);
+    box-shadow: 0 0 0 3px var(--surface);
+  }
+  .chain-cap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .chain-cap .i-arrow {
+    width: 1em;
+  }
+  .chain-n {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .pc-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+  }
+  .pc-more {
+    color: var(--text-soft);
+  }
+
+  @media (hover: hover) {
+    .post-card:hover .pc-title {
+      color: var(--text);
+    }
+    .post-card:hover .chain-bar li {
+      opacity: 1;
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .post-card:hover .chain-bar li {
+      transition-delay: calc(var(--i) * 45ms);
+    }
+  }
+  @media (hover: hover) {
+    .post-card:hover .chain-bar li:last-child::after {
+      box-shadow: 0 0 0 3px var(--surface-2);
+    }
+  }
+
+  /* ── wide card: three columns ─────────────────────────────────── */
+  @container case (min-width: 46rem) {
+    .post-card {
+      grid-template-columns: 7.5rem minmax(0, 1fr) minmax(10rem, 13rem);
+      grid-template-areas:
+        'file title side'
+        'file sum   side'
+        'file foot  side';
+      grid-template-rows: auto auto 1fr;
+      column-gap: clamp(1.25rem, 0.5rem + 2vw, 2.5rem);
+      row-gap: var(--space-3);
+    }
+    .pc-file {
+      flex-direction: column;
+      gap: var(--space-2);
+      padding-right: var(--space-4);
+      border-right: var(--hairline);
+    }
+    .pc-no dd {
+      font-family: var(--ff-display);
+      font-size: 2rem;
+      font-weight: var(--fw-heavy);
+      font-stretch: var(--wdth-wide);
+      letter-spacing: var(--tracking-display);
+      line-height: 1;
+      text-transform: none;
+    }
+    .pc-no dd span {
+      font-family: var(--ff-mono);
+      font-size: var(--fs-2xs);
+      font-weight: var(--fw-medium);
+      letter-spacing: 0;
+      vertical-align: top;
+      margin-right: 0.2em;
+      color: var(--text-muted);
+    }
+    .pc-side {
+      flex-direction: column;
+      align-items: flex-start;
+      align-content: flex-start;
+      gap: var(--space-3);
+    }
+    .pc-signals {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-2);
+    }
+    .pc-foot {
+      align-self: end;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .pips i,
+    .chain-bar li,
+    .pc-cat::before {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+    .pips i:not(.on) {
+      background: Canvas;
+      outline: 1px solid CanvasText;
+    }
   }
 </style>

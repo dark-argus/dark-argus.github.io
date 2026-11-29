@@ -1,23 +1,75 @@
 ---
-/** Platform / category / difficulty chips for a writeup. */
+/**
+ * Platform / difficulty / category chips for a writeup (renders sibling
+ * chips; wrap it in a .chips row). Difficulty shows pips + the word, so
+ * colour never carries the meaning on its own.
+ */
 import type { Writeup } from '@/lib/posts';
-import { DIFFICULTY_ACCENT, CATEGORY_ACCENT, toneClass } from '@/lib/taxonomy';
+import { DIFFICULTY_ACCENT, DIFFICULTY_LEVEL, CATEGORY_ACCENT, toneClass } from '@/lib/taxonomy';
 
 interface Props {
   data: Writeup['data'];
   size?: 'sm' | 'md';
+  /** leave the platform chip out (when it's already in a meta row) */
+  platform?: boolean;
 }
-const { data, size = 'md' } = Astro.props;
+const { data, size = 'md', platform = true } = Astro.props;
 const sm = size === 'sm';
+const level = DIFFICULTY_LEVEL[data.difficulty];
 ---
 
-<span class="chip chip--ink" class:list={[{ 'chip--sm': sm }]}>{data.platform}</span>
-<span
-  class:list={['chip chip--dot', toneClass(DIFFICULTY_ACCENT[data.difficulty]), { 'chip--sm': sm }]}
-  title="Difficulty"
->
-  {data.difficulty}
+{
+  platform && (
+    <span class:list={['chip wb-platform', { 'chip--sm': sm }]}>
+      <span class="visually-hidden">Platform: </span>
+      {data.platform}
+    </span>
+  )
+}
+<span class:list={['chip wb-diff', toneClass(DIFFICULTY_ACCENT[data.difficulty]), { 'chip--sm': sm }]}>
+  <span class="pips" aria-hidden="true">{[1, 2, 3, 4].map((n) => <i class:list={{ on: n <= level }} />)}</span>
+  <span class="visually-hidden">Difficulty: </span>{data.difficulty}<span class="visually-hidden"> ({level} of 4)</span>
 </span>
-<span class:list={['chip chip--outline', toneClass(CATEGORY_ACCENT[data.category]), { 'chip--sm': sm }]} title="Category">
-  {data.category}
+<span class:list={['chip chip--dot wb-cat', toneClass(CATEGORY_ACCENT[data.category]), { 'chip--sm': sm }]}>
+  <span class="visually-hidden">Category: </span>{data.category}
 </span>
+
+<style>
+  .wb-platform {
+    background: var(--surface-2);
+    border-color: var(--line);
+    color: var(--text);
+  }
+  .wb-diff {
+    gap: 0.55em;
+    color: var(--tone-text);
+    text-transform: capitalize;
+  }
+  .wb-cat {
+    color: var(--text-soft);
+  }
+  .pips {
+    display: inline-flex;
+    gap: 2px;
+    align-items: flex-end;
+  }
+  .pips i {
+    width: 3px;
+    height: 0.75em;
+    border-radius: 1px;
+    background: var(--tone-line);
+  }
+  .pips i.on {
+    background: var(--tone);
+  }
+  @media (forced-colors: active) {
+    .pips i {
+      forced-color-adjust: none;
+      background: Canvas;
+      outline: 1px solid CanvasText;
+    }
+    .pips i.on {
+      background: CanvasText;
+    }
+  }
+</style>

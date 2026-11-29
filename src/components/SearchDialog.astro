@@ -1,72 +1,147 @@
 ---
+/**
+ * Global search: a native modal <dialog> (focus is trapped by the browser,
+ * the page behind is inert, Esc closes). Opened by "/", ⌘K / Ctrl K, or any
+ * [data-search-open] link; without JS those links go to /search/.
+ * Focus returns to whatever opened it. Wiring: /scripts/search.ts.
+ */
 import SearchUI from './SearchUI.astro';
 ---
 
 <dialog class="search-dialog" aria-labelledby="search-dialog-title" data-search-dialog>
-  <div class="bar">
-    <p id="search-dialog-title" class="title">search.exe</p>
-    <button type="button" class="close" data-search-close aria-label="Close search">Esc</button>
-  </div>
-  <div class="body">
-    <SearchUI id="dlg" />
+  <div class="sd">
+    <h2 class="visually-hidden" id="search-dialog-title">Search the case files</h2>
+    <div class="sd-body">
+      <SearchUI id="dlg" variant="dialog" />
+    </div>
+    <footer class="sd-foot" aria-hidden="true">
+      <span class="sd-keys"><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> move</span>
+      <span class="sd-keys"><kbd class="kbd">↵</kbd> open</span>
+      <span class="sd-keys"><kbd class="kbd">esc</kbd> close</span>
+      <span class="sd-engine">local index · pagefind</span>
+    </footer>
   </div>
 </dialog>
 
 <style>
   .search-dialog {
-    width: min(44rem, calc(100vw - 2rem));
-    max-height: min(40rem, calc(100dvh - 4rem));
-    margin: 8vh auto auto;
+    width: min(42rem, 100% - 2rem);
+    max-width: none;
+    max-height: min(40rem, 100vh - 16vh);
+    max-height: min(40rem, 100dvh - 16vh);
+    margin: 10vh auto auto;
     padding: 0;
-    border: var(--border);
-    background: var(--bg);
-    color: var(--ink);
-    box-shadow: 10px 10px 0 var(--c-violet);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    background: var(--bg-raise);
+    color: var(--text);
+    box-shadow: var(--shadow-pop);
     overflow: hidden;
-    display: none;
-    flex-direction: column;
+    overscroll-behavior: contain;
+  }
+  .search-dialog::backdrop {
+    background: var(--scrim);
+    backdrop-filter: blur(3px);
   }
   .search-dialog[open] {
     display: flex;
+    flex-direction: column;
   }
-  .search-dialog::backdrop {
-    background: rgb(8 8 12 / 0.72);
-  }
-  .bar {
+  .sd {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.55rem 0.6rem 0.55rem 1rem;
-    background: var(--c-lime);
-    color: var(--c-ink);
-    border-bottom: var(--border);
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
   }
-  .title {
-    font-family: var(--ff-mono);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-  }
-  .close {
-    padding: 0.25rem 0.7rem;
-    border: var(--bw-thin) solid var(--c-ink);
-    background: transparent;
-    color: var(--c-ink);
-    font-family: var(--ff-mono);
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-  }
-  .close:hover {
-    background: var(--c-ink);
-    color: var(--c-lime);
-  }
-  .close:focus-visible {
-    outline-color: var(--c-ink);
-  }
-  .body {
-    padding: 1.25rem;
+  .sd-body {
+    flex: 1;
+    min-height: 0;
+    padding: var(--space-4);
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  /* the query row stays put while results scroll */
+  .sd-body :global(.sq) {
+    position: sticky;
+    top: calc(var(--space-4) * -1);
+    z-index: 1;
+    margin: calc(var(--space-4) * -1) calc(var(--space-4) * -1) 0;
+    padding: var(--space-4);
+    background: var(--bg-raise);
+  }
+  .sd-body :global(.sq-glass) {
+    left: calc(var(--space-4) + 1rem);
+  }
+  .sd-body :global(.sq-close) {
+    right: calc(var(--space-4) + 0.4rem);
+  }
+  .sd-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-5);
+    padding: var(--space-3) var(--space-4);
+    border-top: var(--hairline);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-2xs);
+    letter-spacing: var(--tracking-mono);
+    color: var(--text-muted);
+  }
+  .sd-keys {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  .sd-engine {
+    margin-left: auto;
+  }
+  @media (pointer: coarse) {
+    .sd-keys {
+      display: none;
+    }
+  }
+
+  /* small screens: a full-height sheet */
+  @media (max-width: 40rem) {
+    .search-dialog {
+      width: 100%;
+      max-height: none;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    }
+    .sd-foot {
+      padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .search-dialog[open] {
+      animation: sd-in var(--dur) var(--ease-out);
+    }
+    .search-dialog[open]::backdrop {
+      animation: sd-fade var(--dur) var(--ease-out);
+    }
+  }
+  @keyframes sd-in {
+    from {
+      opacity: 0;
+      translate: 0 -8px;
+      scale: 0.985;
+    }
+  }
+  @keyframes sd-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (forced-colors: active) {
+    .search-dialog {
+      border: 2px solid CanvasText;
+    }
   }
 </style>
