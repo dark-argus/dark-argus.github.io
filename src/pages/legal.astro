@@ -1,0 +1,246 @@
+---
+/**
+ * /legal/ — Legal notice & disclaimer: educational / authorised-testing-only,
+ * no warranty, liability, trademarks, copyright + code licence, takedowns,
+ * responsible disclosure (#disclosure is the security.txt Policy target).
+ */
+import LegalPage, { type TocEntry } from '@/components/legal/LegalPage.astro';
+import { SITE } from '~site';
+import { withBase } from '@/lib/url';
+
+/** Bump whenever the substance of this page changes. */
+const UPDATED = '2026-11-29';
+
+/**
+ * ─── Licence for code snippets in posts ────────────────────────────────
+ * Change these three values to relicense code snippets (e.g. to 0BSD or
+ * Apache-2.0). Prose, images and the site design stay "all rights reserved".
+ */
+const CODE_LICENCE = {
+  spdx: 'MIT',
+  name: 'MIT License',
+  url: 'https://opensource.org/license/mit',
+};
+/** Year shown in the copyright line of the code licence text. */
+const COPYRIGHT_YEAR = new Date().getUTCFullYear();
+
+const email = SITE.author.email;
+const mail = (subject: string) => `mailto:${email}?subject=${encodeURIComponent(subject)}`;
+
+const toc: TocEntry[] = [
+  { id: 'educational', label: 'Educational use only' },
+  { id: 'the-law', label: 'Your responsibility & the law' },
+  { id: 'no-warranty', label: 'No warranty' },
+  { id: 'liability', label: 'Limitation of liability' },
+  { id: 'trademarks', label: 'Trademarks & affiliation' },
+  { id: 'publication', label: 'When writeups are published' },
+  { id: 'licence', label: 'Copyright & licence' },
+  { id: 'takedown', label: 'Corrections & takedowns' },
+  { id: 'disclosure', label: 'Responsible disclosure' },
+  { id: 'general', label: 'General' },
+];
+---
+
+<LegalPage
+  title="Legal & disclaimer"
+  description={`Legal notice for ${SITE.title}: educational, authorised-testing-only content, no warranty, trademarks, copyright and code licence, takedowns and responsible disclosure.`}
+  eyebrow="§ Legal · Notice & disclaimer"
+  lede="Everything here was done in a lab, a CTF or with written permission. Please keep it that way."
+  updated={UPDATED}
+  path="/legal/"
+  toc={toc}
+>
+  <h2 id="educational">Educational use only</h2>
+  <p>
+    {SITE.title} publishes security research and walkthroughs ("writeups") of capture-the-flag (CTF) challenges,
+    training labs and practice machines. The content exists to teach how attacks work, so defenders can recognise and
+    prevent them and learners can build skills legally.
+  </p>
+  <p>
+    <strong>Every technique shown was performed against infrastructure built for that purpose</strong>: CTF
+    competitions, commercial training labs (such as Hack The Box or HackSmarter labs), my own lab machines, or systems
+    I had explicit authorisation to test. IP addresses, hostnames, domains, usernames and credentials in posts belong
+    to those disposable lab environments. Scenario text ("the client", "the breach", "an internal pentest") is the
+    lab's fictional brief.
+  </p>
+
+  <h2 id="the-law">Your responsibility &amp; the law</h2>
+  <p>
+    Accessing or interfering with a computer system without permission is a crime in almost every country. That holds
+    even if you are "just testing", even if the system is badly secured, and even if you mean no harm. Examples
+    include:
+  </p>
+  <ul>
+    <li><strong>India:</strong> Information Technology Act, 2000, sections 43 (unauthorised access and damage) and 66 (computer-related offences);</li>
+    <li><strong>United States:</strong> Computer Fraud and Abuse Act, 18 U.S.C. § 1030, plus state laws;</li>
+    <li><strong>United Kingdom:</strong> Computer Misuse Act 1990;</li>
+    <li><strong>European Union:</strong> national laws implementing Directive 2013/40/EU on attacks against information systems.</li>
+  </ul>
+  <p>
+    <strong>Only use what you learn here on systems you own, or where you have explicit, written permission and an
+    agreed scope.</strong> You alone are responsible for how you use the information on this site and for complying
+    with the laws that apply to you. Nothing here is legal advice, and nothing here authorises you to test anything.
+  </p>
+
+  <h2 id="no-warranty">No warranty</h2>
+  <p>
+    Content is provided <strong>"as is"</strong>, for information only, without warranty of any kind, express or
+    implied, including accuracy, completeness, fitness for a particular purpose and non-infringement. Tools, commands
+    and exploits can behave differently on your system. They can crash services, corrupt data or lock accounts. Read
+    and understand anything before you run it, and do it in an isolated lab.
+  </p>
+
+  <h2 id="liability">Limitation of liability</h2>
+  <p>
+    To the fullest extent the law allows, I'm not liable for any loss or damage of any kind arising from your use of,
+    or reliance on, this site or anything published on it. That includes direct, indirect, incidental or
+    consequential loss, lost data, downtime and legal consequences of misuse. Nothing in this notice limits liability
+    that can't be limited by law.
+  </p>
+
+  <h2 id="trademarks">Trademarks &amp; affiliation</h2>
+  <p>
+    Hack The Box, HTB, TryHackMe, PortSwigger, Burp Suite, CSAW (NYU Tandon), HackSmarter, Microsoft, Windows, Active
+    Directory, Puppet and any other product, platform, event or company names mentioned are trademarks or registered
+    trademarks of their respective owners. They're used only to identify the platform, event or product being
+    discussed (nominative use).
+  </p>
+  <p>
+    <strong>{SITE.title} is an independent, personal site.</strong> It isn't affiliated with, sponsored by or endorsed
+    by any of those organisations, and mentioning a platform or tool doesn't mean any endorsement either way.
+    Screenshots of third-party platforms may contain material owned by those platforms, shown for commentary and
+    education.
+  </p>
+
+  <h2 id="publication">When writeups are published</h2>
+  <p>
+    My policy is to publish writeups only when the platform's rules allow it. That typically means after a machine or
+    challenge is retired, or after a CTF event has ended. Flags and secrets that would spoil a still-active challenge
+    are left out. If you run a platform or event and believe a post breaks your rules,
+    <a href={mail('Writeup publication request')}>email me</a> and I'll review it promptly. If you're right, I'll take
+    it down or edit it.
+  </p>
+
+  <h2 id="licence">Copyright &amp; licence</h2>
+  <p>
+    <strong>© {SITE.author.name}. All rights reserved</strong> unless stated otherwise. This covers the text, original
+    images, diagrams and the site's design.
+  </p>
+  <ul>
+    <li>
+      <strong>Quoting is welcome.</strong> You're welcome to quote short excerpts, with attribution
+      ("{SITE.author.name} / {SITE.title}") and a link back to the original post.
+    </li>
+    <li>
+      <strong>Republishing</strong> whole posts, translations or substantial parts (including into paid courses or
+      AI-generated "summaries" sites) needs my written permission first. <a href={mail('Republishing request')}>Just ask</a>.
+    </li>
+    <li>
+      <strong>Code snippets</strong> in posts (commands, scripts and code blocks I wrote) may be reused under the
+      <a href={CODE_LICENCE.url} rel="noopener noreferrer license">{CODE_LICENCE.name}</a> (SPDX:
+      <code>{CODE_LICENCE.spdx}</code>), including commercially. Third-party tools, exploits and code shown in posts
+      remain under their own authors' licences.
+    </li>
+  </ul>
+  {
+    CODE_LICENCE.spdx === 'MIT' && (
+      <details>
+        <summary>Full text of the MIT License for code snippets</summary>
+        <pre><code>{`MIT License
+
+Copyright (c) ${COPYRIGHT_YEAR} ${SITE.author.name}
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.`}</code></pre>
+      </details>
+    )
+  }
+
+  <h2 id="takedown">Corrections &amp; takedowns</h2>
+  <p>
+    Found a mistake, an unredacted secret, or something that identifies a real person or organisation by accident?
+    Do you own content I've used and want it removed?
+    <a href={mail('Correction / takedown request')}>Email me</a>. Include the page URL, what's wrong and, for rights
+    claims, what you own and how to reach you. I'll acknowledge the request quickly. Clearly valid problems (leaked
+    real credentials, personal data, infringing material) are taken down first and discussed afterwards.
+  </p>
+
+  <h2 id="disclosure">Responsible disclosure</h2>
+  <h3 id="report-to-me">Found a vulnerability in this site or my tools?</h3>
+  <p>
+    Please report it privately to <a href={SITE.disclosure.contact}>{email}</a>. Contact details are also published
+    in machine-readable form at
+    <a href={withBase('/.well-known/security.txt')}><code>/.well-known/security.txt</code></a> (RFC 9116). Include
+    steps to reproduce and the impact you expect. I'll acknowledge your report, keep you updated, and credit you
+    publicly if you want me to.
+  </p>
+  <ul>
+    <li>Test only against this site's public pages or your own copies of my tools.</li>
+    <li>No denial-of-service, spam, social engineering or physical attacks.</li>
+    <li>
+      The hosting (GitHub Pages) is GitHub's infrastructure, not mine. Report issues with it through
+      <a href="https://bounty.github.com/" rel="noopener noreferrer">GitHub's own security programme</a>.
+    </li>
+    <li>There's no bug bounty. This is a personal site, but you'll have my genuine thanks.</li>
+  </ul>
+  <p>
+    If you make a good-faith effort to follow these guidelines, I'll treat your research as authorised. I won't pursue
+    or support legal action against you for it.
+  </p>
+  <h3 id="my-disclosures">How I disclose vulnerabilities I find</h3>
+  <p>
+    When I find a vulnerability in someone else's software, I report it privately to the vendor or maintainer first. I
+    follow a coordinated disclosure window of <strong>{SITE.disclosure.embargoDays} days</strong> (shorter if a fix
+    ships sooner, longer if the vendor is actively working on a fix and asks for more time) before publishing details.
+  </p>
+
+  <h2 id="general">General</h2>
+  <ul>
+    <li>
+      <strong>External links</strong> are provided for convenience. I don't control those sites and I'm not
+      responsible for their content, availability or privacy practices.
+    </li>
+    <li>
+      <strong>Privacy:</strong> how this site handles personal data is described in the
+      <a href={withBase('/privacy/')}>privacy policy</a>.
+    </li>
+    <li>
+      <strong>Governing law:</strong> this notice is governed by the laws of India, without taking away any mandatory
+      protection you have under the law of the country where you live.
+    </li>
+    <li>
+      <strong>Contact:</strong> {SITE.author.name}, {SITE.author.location}, <a href={`mailto:${email}`}>{email}</a>.
+    </li>
+  </ul>
+</LegalPage>
+
+<style>
+  details {
+    margin-block: 1.25rem;
+  }
+  details pre {
+    overflow-x: auto;
+    padding: 1rem 1.25rem;
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    white-space: pre;
+  }
+  summary {
+    cursor: pointer;
+  }
+</style>

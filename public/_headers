@@ -1,17 +1,59 @@
-# Cloudflare Pages response headers (ignored by GitHub Pages, which can't set
-# headers — there the <meta> CSP in BaseLayout.astro applies).
-# Keep this CSP in sync with the one in src/layouts/BaseLayout.astro.
+# Response headers for Cloudflare Pages / Netlify-style hosts.
+# GitHub Pages IGNORES this file (it can't set custom headers); there the <meta>
+# CSP in src/layouts/BaseLayout.astro applies and GitHub sends its own HSTS.
+#
+# Keep the CSP below in sync with the one in src/layouts/BaseLayout.astro.
+# Directives that only work as real headers (not <meta>): frame-ancestors,
+# upgrade-insecure-requests.
+#
+# HSTS `preload`: only meaningful on a custom apex domain you control, and it
+# commits EVERY subdomain to HTTPS for years. Drop `preload` (and maybe
+# `includeSubDomains`) before pointing a custom domain here unless that's intended.
 
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=(), browsing-topics=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
   Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
   X-Frame-Options: DENY
 
+# Hashed build assets (JS, CSS, fonts, optimised images): cache forever.
+# CORP relaxed so web-based feed readers can show post images.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
 
+# Open Graph cards: fetched cross-site by link-preview bots and feed readers.
+/og/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
+
+# Icons + manifest: stable names, so moderate caching.
+/icon-*.png
+  Cache-Control: public, max-age=604800
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
+/apple-touch-icon.png
+  Cache-Control: public, max-age=604800
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
+/favicon.svg
+  Cache-Control: public, max-age=604800
+/site.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: public, max-age=86400
+
+# Search index: rebuilt on every deploy, not content-hashed by path.
 /pagefind/*
   Cache-Control: public, max-age=3600
+
+# Feeds + discovery files
+/*.xml
+  Cache-Control: public, max-age=3600
+/.well-known/security.txt
+  Cache-Control: public, max-age=86400

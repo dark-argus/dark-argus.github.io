@@ -1,0 +1,191 @@
+---
+/**
+ * Shell for the plain-language policy pages (/privacy/, /legal/, /accessibility/).
+ * Page header + "Last updated" stamp + an "On this page" TOC + a prose body.
+ * Deliberately NOT Pagefind-indexed (no data-pagefind-body), so search results
+ * stay about the writeups.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/PageHeader.astro';
+import StructuredData from '@/components/StructuredData.astro';
+import { withBase } from '@/lib/url';
+import '@/styles/prose.css';
+
+export interface TocEntry {
+  id: string;
+  label: string;
+}
+
+interface Props {
+  /** Short page name (used in <title>, breadcrumb, h1). */
+  title: string;
+  description: string;
+  /** Mono eyebrow, e.g. "§ Legal · 01". */
+  eyebrow: string;
+  lede?: string;
+  /** ISO date (YYYY-MM-DD). */
+  updated: string;
+  path: string;
+  toc: TocEntry[];
+}
+
+const { title, description, eyebrow, lede, updated, path, toc } = Astro.props;
+const updatedLabel = new Date(`${updated}T00:00:00Z`).toLocaleDateString('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const siblings = [
+  { href: '/privacy/', label: 'Privacy' },
+  { href: '/legal/', label: 'Legal & disclaimer' },
+  { href: '/accessibility/', label: 'Accessibility' },
+];
+---
+
+<BaseLayout title={title} description={description}>
+  <StructuredData slot="head" page={{ name: title, description, type: 'WebPage' }} breadcrumbs={[{ name: title, path }]} />
+
+  <PageHeader eyebrow={eyebrow} title={title} lede={lede}>
+    <p class="stamp">
+      <span>Last updated</span>
+      <time datetime={updated}>{updatedLabel}</time>
+    </p>
+  </PageHeader>
+
+  <section class="section legal" aria-label={title}>
+    <div class="container legal-grid">
+      <nav class="legal-toc" aria-labelledby="legal-toc-title">
+        <h2 id="legal-toc-title" class="eyebrow">On this page</h2>
+        <ol role="list">
+          {toc.map((t) => (
+            <li>
+              <a href={`#${t.id}`}>{t.label}</a>
+            </li>
+          ))}
+        </ol>
+
+        <h2 class="eyebrow legal-toc__also">Also</h2>
+        <ul role="list">
+          {siblings
+            .filter((s) => s.href !== path)
+            .map((s) => (
+              <li>
+                <a href={withBase(s.href)}>{s.label}</a>
+              </li>
+            ))}
+        </ul>
+      </nav>
+
+      <article class="prose legal-body">
+        <slot />
+      </article>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .stamp {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-family: var(--font-mono, var(--ff-mono, ui-monospace, monospace));
+    font-size: 0.8125rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted, var(--ink-muted));
+  }
+  .stamp time {
+    color: var(--text, var(--ink));
+  }
+
+  .legal-grid {
+    display: grid;
+    grid-template-columns: minmax(12rem, 15rem) minmax(0, 68ch);
+    justify-content: center;
+    gap: clamp(2rem, 1rem + 4vw, 5rem);
+    padding-block: clamp(2rem, 1rem + 3vw, 4rem) clamp(3rem, 2rem + 3vw, 5rem);
+  }
+  .legal-toc {
+    position: sticky;
+    top: 6rem;
+    align-self: start;
+    display: grid;
+    gap: 0.75rem;
+    font-size: 0.9375rem;
+  }
+  .legal-toc ol,
+  .legal-toc ul {
+    display: grid;
+    gap: 0.15rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .legal-toc ol {
+    counter-reset: toc;
+  }
+  .legal-toc ol li {
+    counter-increment: toc;
+  }
+  .legal-toc a {
+    display: flex;
+    gap: 0.6rem;
+    min-height: 2.25rem;
+    align-items: center;
+    color: var(--text-soft, var(--ink-soft));
+    text-decoration: none;
+  }
+  .legal-toc ol a::before {
+    content: '§' counter(toc, decimal-leading-zero);
+    font-family: var(--font-mono, var(--ff-mono, ui-monospace, monospace));
+    font-size: 0.75rem;
+    color: var(--text-muted, var(--ink-muted));
+  }
+  @media (hover: hover) {
+    .legal-toc a:hover {
+      color: var(--text, var(--ink));
+      text-decoration: underline;
+    }
+  }
+  .legal-toc__also {
+    margin-top: 1rem;
+  }
+
+  .legal-body :global(h2) {
+    scroll-margin-top: 6rem;
+  }
+  .legal-body :global(h3) {
+    scroll-margin-top: 6rem;
+  }
+  .legal-body :global(.tldr) {
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--line-strong, currentColor);
+    border-radius: 8px;
+  }
+  .legal-body :global(.tldr > :first-child) {
+    margin-top: 0;
+  }
+  .legal-body :global(table) {
+    display: block;
+    overflow-x: auto;
+  }
+
+  @media (max-width: 64rem) {
+    .legal-grid {
+      grid-template-columns: minmax(0, 68ch);
+    }
+    .legal-toc {
+      position: static;
+    }
+  }
+
+  @media print {
+    .legal-toc {
+      display: none;
+    }
+    .legal-grid {
+      display: block;
+    }
+  }
+</style>
