@@ -86,3 +86,36 @@ Semantic accent keys (replaces the old `Accent` type in `src/lib/taxonomy.ts`):
 - WCAG 2.2 AA: landmarks, skip link, visible focus, `forced-colors` support, alt text, no information carried by color alone.
 - `npm run build` (which includes `astro check`) passes with 0 errors.
 - Never `git push`. Pushing `main` deploys production.
+
+## 6. Implemented API (Foundation, live at `/styleguide/`)
+- **Themes:** `html[data-theme="ops"|"dossier"]`; `data-theme` on any element scopes it.
+- **Colour roles:** `--bg --bg-raise --surface --surface-2 --line --line-strong --text --text-soft --text-muted --accent --accent-text --on-accent --intel --phosphor --warn --crit --spectre --code-bg --code-text --code-muted --code-line --nav-bg --scrim --grid-dot`.
+- **Composites:** `--hairline --hairline-strong --glow --shadow-pop --focus-ring --focus-offset`.
+- **Type:** `--ff-display --ff-body --ff-voice --ff-mono`; `font-stretch` with `--wdth-condensed`, `--wdth-normal`, `--wdth-wide`, `--wdth-display`; `--fw-regular/medium/semibold/bold/heavy/black`; `--fs-2xs…3xl, --fs-display`; `--lh-tight/snug/ui/body/prose`; `--tracking-display/tight/mono/eyebrow`; `--measure`.
+- **Layout:** `--space-1…10 --container --container-narrow --gutter --grid-gap --section-y --nav-h`. Classes:
+  - `.container(--narrow|--bleed)`
+  - `.grid-12` with `.span-1…12` / `.start-2…9` (≥60rem) and `.span-md-3/4/6/8/12` (≥40rem)
+  - `.stack`, `.cluster`, `.split`
+  - `.section(--alt|--flush|--tight)`
+  - `.section-head` > `.section-code(--rule)` (`<span>§01</span> Recon`) + `.section-title` + `.lede`, with `.section-actions`/`.arrow-link` top-right
+  - `.rule(--strong|--dotted)`
+- **Type classes:** `.display(--lg|--md) .title .card-title .lede .voice(--accent) .eyebrow(--accent|--dot|--muted) .label .mono .muted .soft .accent-text .tabular .numeral`.
+- **Tone:** `.tone-{ember|intel|phosphor|warn|crit|spectre|neutral}` gives `--tone --tone-text --tone-soft --tone-line`; `.text-tone`. `toneClass(accent)` comes from `src/lib/taxonomy.ts`. In dossier, raw ember is under 3:1 as a mark, so always pair it with a label.
+- **Controls:** `.btn(--primary|--ghost|--quiet|--sm|--lg|--block) .icon-btn .arrow-link(--back) .i-arrow .kbd .input`. `.chips > .chip(--solid|--sm|--dot|--tag|--outline|--upper)`; the selected state comes from `aria-pressed="true"`, `aria-current` or a checked input.
+- **Surfaces:**
+  - `.card(--flush|--raise|--link|--primary)`, with `.stretched` (link covers the card) and `.raise` (stays clickable)
+  - `.panel`
+  - `.terminal` > `.terminal-bar` (`.terminal-dots`) + `.terminal-body` (`.p`/`.prompt`, `.out`, `.hit`)
+  - `.meta-list` > `.meta-row` (dt/dd pairs with a dotted leader)
+  - `.note-box`
+- **Signals and motion:** `.status-dot(--still) .caret .bg-grid .reveal`.
+- **Accessibility helpers:** `.visually-hidden .skip-link .safe-x/.safe-top/.safe-bottom`.
+- **View transitions:** add `style="view-transition-name: post-<slug>"` on both the card title and the post `<h1>`. The nav is `site-nav`.
+- **Eye components:** `EyeLogo {size, track, title, variant}`, `EyeSticker`, `EyeIcon`. The shared SVG mark is `src/lib/eye-mark.ts`.
+- **Helpers:**
+  - `posts.ts`: `readingTime(entry)`, `relatedPosts(entry, all, n)`. `readingMinutes` is deprecated, so use `readingTime`.
+  - `taxonomy.ts`: `DIFFICULTY_LEVEL` (1–4), `CATEGORY_ACCENT`, `DIFFICULTY_ACCENT`, `toneClass`, `accentFor`.
+  - Writeups have an optional `chain: {phase, label}[]`.
+- **SEO:** BaseLayout/Seo take `noindex`, `section`, `canonical` and `imageWidth/Height`. `StructuredData`: `<StructuredData slot="head" site />` on the homepage; `page={{name,type:'CollectionPage'}} breadcrumbs=[…]` on listings. PostLayout already passes `post`.
+- **Legacy aliases** (`--ink*`, `--panel*`, `.acc-*`, `.tilt-*`, `.sticker`, `.fill-*`, `.invert`, `--ff-script`, …) still resolve but are deprecated. Remove them from any file you rewrite.
+- **Reduced motion:** there is no global kill switch. Every animation must sit inside `@media (prefers-reduced-motion: no-preference)`.
