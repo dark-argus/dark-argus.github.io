@@ -1,27 +1,35 @@
 ---
 /**
- * Site backdrop — "recon map".
+ * Site backdrop: "recon map".
  *
- * A faint topographic contour map (public/bg/topo.svg, built by
- * scripts/gen-topo.py) sits fixed behind every page and drifts a little as
- * the page scrolls. On desktop, an ember "lens" trails the cursor and lights
- * the contours plus a survey grid underneath it.
+ * Live contour lines drawn on a fixed canvas by scripts/backdrop.ts, with
+ * four patterns (terrain, signal, current, lattice) cycled by the corner
+ * control, plus an ember lens that trails a mouse pointer.
  *
- * Performance: the map is one cached SVG used as a mask. The lens moves by
- * transform only (lens one way, its contents the opposite way so they stay
- * registered to the map), so the compositor does the work — no repaints
- * while the pointer moves. Touch, reduced motion, print and forced-colors
- * get the static map or nothing.
+ * Progressive enhancement: until the script paints (or with JS off) a
+ * static topographic SVG (public/bg/topo.svg, from scripts/gen-topo.py)
+ * shows instead, and the control stays hidden. The control includes a
+ * pause button (WCAG 2.2.2); under reduced motion the map renders one
+ * still frame and the pause button is not needed.
  */
 ---
 
-<div class="backdrop" aria-hidden="true">
-  <div class="bd-map"></div>
-  <div class="bd-lens" data-lens>
-    <div class="bd-lens-inner">
-      <div class="bd-map bd-map--lens"></div>
-    </div>
-  </div>
+<div class="backdrop" data-backdrop aria-hidden="true">
+  <div class="bd-static"></div>
+  <canvas class="bd-canvas"></canvas>
+</div>
+
+<div class="bd-ctl" data-bd-ctl hidden>
+  <button type="button" class="bd-btn bd-next" data-bd-next>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 8c3-3 6 3 9 0s6-3 9 0M3 13c3-3 6 3 9 0s6-3 9 0M3 18c3-3 6 3 9 0s6-3 9 0"></path>
+    </svg>
+    <span class="bd-name" data-bd-name>Terrain</span>
+  </button>
+  <button type="button" class="bd-btn bd-pause" data-bd-pause aria-pressed="false" aria-label="Pause background animation">
+    <svg class="icon i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"></path></svg>
+    <svg class="icon i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"></path></svg>
+  </button>
 </div>
 
 <script>
@@ -37,85 +45,136 @@
     pointer-events: none;
     contain: strict;
   }
-  /* fade the map toward the top so the nav and hero headline sit on calm ground */
+  /* calm ground under the nav, soft vignette at the edges */
   .backdrop::after {
     content: '';
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(to bottom, var(--bg) 0, transparent 22%),
-      radial-gradient(120% 80% at 50% 50%, transparent 55%, var(--bg) 100%);
+      linear-gradient(to bottom, var(--bg) 0, transparent 20%),
+      radial-gradient(120% 85% at 50% 50%, transparent 58%, var(--bg) 100%);
   }
 
-  .bd-map {
+  .bd-static,
+  .bd-canvas {
     position: absolute;
-    inset: 0 0 -12vh;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transition: opacity 0.9s var(--ease-out);
+  }
+  .bd-static {
     background: var(--map-line);
     -webkit-mask: url('/bg/topo.svg') center / cover no-repeat;
     mask: url('/bg/topo.svg') center / cover no-repeat;
   }
-
-  /* survey grid + ember contours, only ever seen through the lens */
-  .bd-map--lens {
-    background: var(--lens-line);
-  }
-  .bd-lens-inner::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(var(--lens-dot) 1px, transparent 1.5px) 0 0 / 22px 22px;
-  }
-
-  .bd-lens {
-    --lens: 560px;
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: var(--lens);
-    height: var(--lens);
-    overflow: hidden;
-    border-radius: 50%;
+  .bd-canvas {
     opacity: 0;
-    -webkit-mask: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.55) 40%, transparent 100%);
-    mask: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.55) 40%, transparent 100%);
-    will-change: transform, opacity;
-    transition: opacity 0.6s var(--ease-out);
   }
-  .bd-lens:global(.is-live) {
+  .backdrop:global(.is-live) .bd-canvas {
     opacity: 1;
   }
-  .bd-lens-inner {
-    position: absolute;
-    top: 0;
-    left: 0;
-    will-change: transform;
+  .backdrop:global(.is-live) .bd-static {
+    opacity: 0;
   }
 
-  /* slow parallax drift tied to page scroll (no JS) */
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: scroll()) {
-      .bd-map {
-        animation: bd-drift linear both;
-      }
-      /* separate rule: keeps the minifier from folding the timeline into the shorthand */
-      :where(.bd-map).bd-map {
-        animation-timeline: scroll(root);
-      }
-    }
+  /* ---- corner control ------------------------------------------------ */
+  .bd-ctl {
+    position: fixed;
+    left: max(var(--space-4), env(safe-area-inset-left));
+    bottom: max(var(--space-4), calc(env(safe-area-inset-bottom) + var(--space-2)));
+    z-index: var(--z-sticky);
+    display: flex;
+    padding: 3px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-pill);
+    background: var(--nav-bg);
+    box-shadow: var(--shadow-pop);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    backdrop-filter: saturate(1.4) blur(14px);
   }
-  @keyframes bd-drift {
-    to {
-      transform: translate3d(0, -12vh, 0);
+  .bd-ctl[hidden] {
+    display: none;
+  }
+  .bd-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--text-soft);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+      color var(--dur) var(--ease-out),
+      background-color var(--dur) var(--ease-out);
+  }
+  .bd-btn:hover {
+    color: var(--text);
+    background: var(--line);
+  }
+  .bd-btn svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .bd-btn .i-play {
+    fill: currentColor;
+    stroke: none;
+  }
+  .bd-next .icon {
+    color: var(--accent-text);
+  }
+  .bd-pause {
+    padding: 0;
+  }
+  .bd-pause[hidden] {
+    display: none;
+  }
+  .bd-pause .i-play,
+  .bd-pause[aria-pressed='true'] .i-pause {
+    display: none;
+  }
+  .bd-pause[aria-pressed='true'] .i-play {
+    display: block;
+  }
+  /* phones: icon-only so it never crowds the reading column */
+  @media (max-width: 40rem) {
+    .bd-name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .bd-next {
+      padding: 0;
     }
   }
 
   @media (forced-colors: active) {
-    .backdrop {
+    .backdrop,
+    .bd-ctl {
       display: none;
     }
   }
   @media print {
-    .backdrop {
+    .backdrop,
+    .bd-ctl {
       display: none;
     }
   }
