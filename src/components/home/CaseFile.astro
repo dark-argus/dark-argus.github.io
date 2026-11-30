@@ -19,7 +19,7 @@ const href = withBase(postPath(post));
 const level = DIFFICULTY_LEVEL[d.difficulty];
 ---
 
-<section class="section casefile" aria-labelledby="case-title">
+<section class="section atmo-ember casefile" aria-labelledby="case-title">
   <div class="container">
     <p class="section-code section-code--rule"><span>§01</span> Latest case file</p>
 
@@ -92,7 +92,10 @@ const level = DIFFICULTY_LEVEL[d.difficulty];
     position: relative;
     border: var(--hairline-strong);
     border-radius: var(--radius-lg);
-    background: var(--surface);
+    background:
+      radial-gradient(55% 60% at 100% 0%, var(--glow-ember), transparent 70%) no-repeat,
+      var(--surface);
+    box-shadow: 0 2rem 6rem -3rem var(--glow-ember);
     overflow: clip;
   }
   /* folder-tab corner cut, drawn with a hairline */

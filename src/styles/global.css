@@ -36,7 +36,11 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
+  /* page-top atmosphere: ember glow top-right, cool intel glow left (system.css §8b) */
+  background:
+    radial-gradient(75rem 42rem at 90% -10rem, var(--glow-ember), transparent 70%) no-repeat,
+    radial-gradient(55rem 38rem at -12% 16rem, var(--glow-intel), transparent 70%) no-repeat,
+    var(--bg);
   color: var(--text);
   font-family: var(--ff-body);
   font-size: var(--fs-base);

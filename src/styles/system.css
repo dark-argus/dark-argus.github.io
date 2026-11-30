@@ -999,6 +999,70 @@ pre.term {
 }
 
 /* ==========================================================================
+   8b. Atmosphere — film grain over the whole page, and a soft ember/intel
+   glow at the top of every page. Purely decorative, CSS only, no JS.
+   Glows are tuned so text sitting on their peak still clears 4.5:1.
+   ========================================================================== */
+/* page-top glow lives on body in global.css (it loads after this file) */
+/* fixed grain layer: one tiled 160px SVG noise tile, composited once */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  opacity: var(--grain-opacity);
+  filter: invert(var(--grain-invert));
+}
+@media (forced-colors: active) {
+  body::after {
+    display: none;
+  }
+}
+@media print {
+  body {
+    background: none;
+  }
+  body::after {
+    display: none;
+  }
+}
+
+/* Glow helpers for section backgrounds: stack before the section's own fill. */
+.atmo-ember {
+  background:
+    radial-gradient(60% 70% at 50% 0%, var(--glow-ember), transparent 72%) no-repeat,
+    var(--bg);
+}
+.atmo-grid {
+  background:
+    radial-gradient(45% 70% at 0% 0%, var(--glow-intel), transparent 72%) no-repeat,
+    radial-gradient(var(--grid-dot) 1px, transparent 1.2px) -12px -12px / 24px 24px,
+    var(--bg-raise);
+}
+.atmo-spectre {
+  background:
+    radial-gradient(45% 75% at 100% 30%, var(--glow-spectre), transparent 72%) no-repeat,
+    radial-gradient(40% 60% at 0% 100%, var(--glow-ember), transparent 72%) no-repeat,
+    var(--bg);
+}
+.atmo-horizon {
+  background:
+    radial-gradient(75% 85% at 50% 115%, var(--glow-ember), transparent 72%) no-repeat,
+    linear-gradient(to bottom, var(--bg), var(--bg-raise));
+}
+@media print {
+  .atmo-ember,
+  .atmo-grid,
+  .atmo-spectre,
+  .atmo-horizon {
+    background: none;
+  }
+}
+
+/* ==========================================================================
    9. Accessibility + misc
    ========================================================================== */
 .visually-hidden {
