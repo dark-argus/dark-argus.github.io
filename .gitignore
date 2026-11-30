@@ -50,3 +50,5 @@ id_ed25519
 # scratch
 *.cast
 scratch/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
