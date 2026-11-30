@@ -19,7 +19,7 @@ const { latest, writeups } = Astro.props;
 const last = HERO.lines.length - 1;
 ---
 
-<section class="hero bg-grid" aria-labelledby="hero-title">
+<section class="hero" aria-labelledby="hero-title">
   <div class="container hero-grid">
     {
       latest && (
@@ -86,15 +86,6 @@ const last = HERO.lines.length - 1;
     padding-block: clamp(2.5rem, 1.5rem + 4vw, 5.5rem) 0;
     overflow: clip;
     isolation: isolate;
-  }
-  /* fade the dot grid out toward the bottom so the stats band sits on plain bg */
-  .hero::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: linear-gradient(to bottom, transparent 30%, var(--bg) 92%);
-    pointer-events: none;
   }
 
   .hero-grid {

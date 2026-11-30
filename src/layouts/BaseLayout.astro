@@ -7,6 +7,7 @@ import SearchDialog from '@/components/SearchDialog.astro';
 import { SITE } from '~site';
 import { withBase } from '@/lib/url';
 import '@/styles/global.css';
+import Backdrop from '@/components/Backdrop.astro';
 
 type Props = SeoProps & { bodyClass?: string };
 const { bodyClass, ...seo } = Astro.props;
@@ -59,6 +60,7 @@ const csp = [
   </head>
   <body class={bodyClass}>
     <a class="skip-link" href="#main">Skip to content</a>
+    <Backdrop />
     <Nav />
     <main id="main" tabindex="-1">
       <slot />

@@ -1,0 +1,122 @@
+---
+/**
+ * Site backdrop — "recon map".
+ *
+ * A faint topographic contour map (public/bg/topo.svg, built by
+ * scripts/gen-topo.py) sits fixed behind every page and drifts a little as
+ * the page scrolls. On desktop, an ember "lens" trails the cursor and lights
+ * the contours plus a survey grid underneath it.
+ *
+ * Performance: the map is one cached SVG used as a mask. The lens moves by
+ * transform only (lens one way, its contents the opposite way so they stay
+ * registered to the map), so the compositor does the work — no repaints
+ * while the pointer moves. Touch, reduced motion, print and forced-colors
+ * get the static map or nothing.
+ */
+---
+
+<div class="backdrop" aria-hidden="true">
+  <div class="bd-map"></div>
+  <div class="bd-lens" data-lens>
+    <div class="bd-lens-inner">
+      <div class="bd-map bd-map--lens"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import '@/scripts/backdrop';
+</script>
+
+<style>
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    contain: strict;
+  }
+  /* fade the map toward the top so the nav and hero headline sit on calm ground */
+  .backdrop::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to bottom, var(--bg) 0, transparent 22%),
+      radial-gradient(120% 80% at 50% 50%, transparent 55%, var(--bg) 100%);
+  }
+
+  .bd-map {
+    position: absolute;
+    inset: 0 0 -12vh;
+    background: var(--map-line);
+    -webkit-mask: url('/bg/topo.svg') center / cover no-repeat;
+    mask: url('/bg/topo.svg') center / cover no-repeat;
+  }
+
+  /* survey grid + ember contours, only ever seen through the lens */
+  .bd-map--lens {
+    background: var(--lens-line);
+  }
+  .bd-lens-inner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(var(--lens-dot) 1px, transparent 1.5px) 0 0 / 22px 22px;
+  }
+
+  .bd-lens {
+    --lens: 560px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--lens);
+    height: var(--lens);
+    overflow: hidden;
+    border-radius: 50%;
+    opacity: 0;
+    -webkit-mask: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.55) 40%, transparent 100%);
+    mask: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.55) 40%, transparent 100%);
+    will-change: transform, opacity;
+    transition: opacity 0.6s var(--ease-out);
+  }
+  .bd-lens:global(.is-live) {
+    opacity: 1;
+  }
+  .bd-lens-inner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    will-change: transform;
+  }
+
+  /* slow parallax drift tied to page scroll (no JS) */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      .bd-map {
+        animation: bd-drift linear both;
+      }
+      /* separate rule: keeps the minifier from folding the timeline into the shorthand */
+      :where(.bd-map).bd-map {
+        animation-timeline: scroll(root);
+      }
+    }
+  }
+  @keyframes bd-drift {
+    to {
+      transform: translate3d(0, -12vh, 0);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .backdrop {
+      display: none;
+    }
+  }
+  @media print {
+    .backdrop {
+      display: none;
+    }
+  }
+</style>

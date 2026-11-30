@@ -153,12 +153,11 @@
   --meta-theme: #0a0b0d;
   /* opaque base for tone tints (.chip--solid etc.) — keeps tinted text ≥ 4.5:1 */
   --tint-base: #0a0b0d;
-  /* atmosphere: glows + film grain (system.css §9) */
-  --glow-ember: rgb(255 90 31 / 0.22);
-  --glow-intel: rgb(111 211 255 / 0.09);
-  --glow-spectre: rgb(183 156 255 / 0.1);
-  --grain-opacity: 0.06;
-  --grain-invert: 0;
+  /* backdrop: topographic recon map + cursor lens (components/Backdrop.astro) */
+  --map-line: rgb(236 233 226 / 0.075);
+  --lens-line: rgb(255 90 31 / 0.7);
+  --lens-dot: rgb(255 90 31 / 0.4);
+  --raise-veil: rgb(15 17 21 / 0.62);
 }
 
 /* dossier (light) */
@@ -195,11 +194,10 @@
   --grid-dot: rgb(18 19 21 / 0.07);
   --meta-theme: #f3f0e8;
   --tint-base: #ffffff;
-  --glow-ember: rgb(255 90 31 / 0.08);
-  --glow-intel: rgb(3 97 150 / 0.06);
-  --glow-spectre: rgb(91 63 209 / 0.05);
-  --grain-opacity: 0.045;
-  --grain-invert: 1;
+  --map-line: rgb(18 19 21 / 0.085);
+  --lens-line: rgb(214 70 18 / 0.6);
+  --lens-dot: rgb(214 70 18 / 0.35);
+  --raise-veil: rgb(238 234 224 / 0.62);
 }
 
 /* No-JS fallback: honour the OS preference when no theme was set. */
@@ -228,11 +226,10 @@
     --grid-dot: rgb(18 19 21 / 0.07);
     --meta-theme: #f3f0e8;
     --tint-base: #ffffff;
-    --glow-ember: rgb(255 90 31 / 0.08);
-    --glow-intel: rgb(3 97 150 / 0.06);
-    --glow-spectre: rgb(91 63 209 / 0.05);
-    --grain-opacity: 0.045;
-    --grain-invert: 1;
+    --map-line: rgb(18 19 21 / 0.085);
+    --lens-line: rgb(214 70 18 / 0.6);
+    --lens-dot: rgb(214 70 18 / 0.35);
+    --raise-veil: rgb(238 234 224 / 0.62);
   }
 }
 
